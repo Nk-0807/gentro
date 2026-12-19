@@ -110,6 +110,10 @@ h1 {
   color: var(--danger);
 }
 
+.status.is-ok {
+  color: #5fd38d;
+}
+
 /* Trading card */
 .result {
   width: 100%;
@@ -311,4 +315,21 @@ h1 {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.tc-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.empty-state .tc-glyph {
+  color: var(--muted);
+  text-shadow: none;
 }

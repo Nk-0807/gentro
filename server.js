@@ -1,12 +1,19 @@
+require('dotenv').config();
+
 const path = require('path');
 const express = require('express');
 const { calculateGymStats } = require('./src/calculator');
 const demoWorkouts = require('./src/demoWorkouts');
+const hevyAuth = require('./src/hevyAuth');
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/auth/login', hevyAuth.login);
+app.get('/api/auth/callback', hevyAuth.callback);
+app.get('/api/stats', hevyAuth.stats);
 
 app.get('/api/demo', (req, res) => {
   try {
