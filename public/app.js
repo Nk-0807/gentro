@@ -12,11 +12,24 @@ const LOGIN_ERROR_MESSAGES = {
   login_failed: 'Hevy login did not complete. Please try again.',
 };
 
+// Short comparers for compact rows. Full list shows in the Overall card.
+const COMPACT_COMPARER_IDS = ['bananas', 'labradors', 'hondaCivics'];
+
 function formatNumber(value, maxDecimals) {
   return Number(value).toLocaleString('en-US', {
     maximumFractionDigits: maxDecimals,
     minimumFractionDigits: 0,
   });
+}
+
+// Small values (like Eiffel Towers) print with clean short decimals.
+function formatComparable(count) {
+  if (!Number.isFinite(count) || count <= 0) return '0';
+  const abs = Math.abs(count);
+  if (abs >= 1000) return formatNumber(count, 0);
+  if (abs >= 1) return formatNumber(count, 2);
+  if (abs >= 0.01) return formatNumber(count, 3);
+  return Number(count.toPrecision(2)).toLocaleString('en-US', { maximumFractionDigits: 6 });
 }
 
 function escapeHtml(value) {
@@ -56,18 +69,83 @@ function renderMessage({ kicker, title, text }) {
   resultEl.hidden = false;
 }
 
-function renderCard(stats, isDemo) {
-  const { personality, equivalents, totalWeightKg, workoutCount, totalSets, totalReps, topExercises } = stats;
+function renderCompactComparers(comparers) {
+  const byId = new Map((comparers || []).map((item) => [item.id, item]));
 
-  const topList = (topExercises || [])
-    .map((item) => `<li><span>${escapeHtml(item.name)}</span><span>${item.sets} sets</span></li>`)
+  return COMPACT_COMPARER_IDS.map((id) => byId.get(id))
+    .filter(Boolean)
+    .map(
+      (item) =>
+        `<span class="mini-comparer"><span aria-hidden="true">${item.emoji}</span> ${escapeHtml(
+          item.name
+        )}: <strong>${formatComparable(item.count)}</strong></span>`
+    )
     .join('');
+}
+
+function renderStats(stats, isDemo) {
+  const overall = stats.overall || stats;
+  const monthly = stats.monthly || [];
+  const perExercise = stats.perExercise || [];
+  const { personality } = stats;
+  const comparers = overall.comparers || stats.comparers || [];
+  const equivalents = overall.equivalents || stats.equivalents || {};
 
   const chipLabel = isDemo ? 'Demo Mode' : 'Hevy Account';
   const bodyweightNote =
-    totalWeightKg === 0 && totalSets > 0
+    overall.totalWeightKg === 0 && overall.totalSets > 0
       ? '<p class="tc-note">Bodyweight only: your sets added 0 kg. Still counts as work.</p>'
       : '';
+
+  // Full comparer list for Overall. Fall back to the old 3 keys if comparers are missing.
+  const comparerRows = comparers.length
+    ? comparers
+        .map(
+          (item) =>
+            `<li><span class="tc-emoji" aria-hidden="true">${item.emoji}</span><span>${escapeHtml(
+              item.name
+            )}</span><strong>${formatComparable(item.count)}</strong></li>`
+        )
+        .join('')
+    : `
+        <li><span class="tc-emoji" aria-hidden="true">🚗</span><span>Honda Civics</span><strong>${formatNumber(equivalents.hondaCivics || 0, 2)}</strong></li>
+        <li><span class="tc-emoji" aria-hidden="true">🐕</span><span>Labradors / Golden Retrievers</span><strong>${formatNumber(equivalents.goldenRetrievers || 0, 1)}</strong></li>
+        <li><span class="tc-emoji" aria-hidden="true">🍌</span><span>Bananas</span><strong>${formatNumber(equivalents.bananas || 0, 0)}</strong></li>
+      `;
+
+  const monthlyHtml = monthly.length
+    ? monthly
+        .map(
+          (item) => `
+            <div class="stat-row">
+              <div class="stat-row-head">
+                <strong>${escapeHtml(item.month)}</strong>
+                <span>${formatNumber(item.totalWeightKg, 1)} kg · ${item.workoutCount} ${
+                  item.workoutCount === 1 ? 'workout' : 'workouts'
+                } · ${item.totalSets} sets</span>
+              </div>
+              <div class="mini-comparers">${renderCompactComparers(item.comparers)}</div>
+            </div>`
+        )
+        .join('')
+    : '<p class="panel-empty">No monthly data yet.</p>';
+
+  const exerciseHtml = perExercise.length
+    ? perExercise
+        .map(
+          (item) => `
+            <div class="stat-row">
+              <div class="stat-row-head">
+                <strong>${escapeHtml(item.name)}</strong>
+                <span>${formatNumber(item.totalWeightKg, 1)} kg · ${item.totalSets} sets · ${
+                  item.totalReps
+                } reps</span>
+              </div>
+              <div class="mini-comparers">${renderCompactComparers(item.comparers)}</div>
+            </div>`
+        )
+        .join('')
+    : '<p class="panel-empty">No exercises yet.</p>';
 
   resultEl.innerHTML = `
     <article class="trading-card">
@@ -83,28 +161,30 @@ function renderCard(stats, isDemo) {
       <h2 class="tc-title">${escapeHtml(personality.title)}</h2>
       <p class="tc-tagline">${escapeHtml(personality.tagline)}</p>
 
+      <h3 class="section-label">Overall</h3>
       <div class="tc-total">
         <span class="tc-total-label">Total weight lifted</span>
-        <strong class="tc-total-value">${formatNumber(totalWeightKg, 1)} kg</strong>
+        <strong class="tc-total-value">${formatNumber(overall.totalWeightKg, 1)} kg</strong>
       </div>
       ${bodyweightNote}
 
-      <ul class="tc-compare">
-        <li><span class="tc-emoji" aria-hidden="true">🚗</span><span>Honda Civics</span><strong>${formatNumber(equivalents.hondaCivics, 2)}</strong></li>
-        <li><span class="tc-emoji" aria-hidden="true">🐕</span><span>Golden Retrievers</span><strong>${formatNumber(equivalents.goldenRetrievers, 1)}</strong></li>
-        <li><span class="tc-emoji" aria-hidden="true">🍌</span><span>Bananas</span><strong>${formatNumber(equivalents.bananas, 0)}</strong></li>
-      </ul>
+      <ul class="tc-compare">${comparerRows}</ul>
 
       <dl class="tc-stats">
-        <div><dt>Workouts</dt><dd>${workoutCount}</dd></div>
-        <div><dt>Sets</dt><dd>${totalSets}</dd></div>
-        <div><dt>Reps</dt><dd>${totalReps}</dd></div>
+        <div><dt>Workouts</dt><dd>${overall.workoutCount}</dd></div>
+        <div><dt>Sets</dt><dd>${overall.totalSets}</dd></div>
+        <div><dt>Reps</dt><dd>${overall.totalReps}</dd></div>
       </dl>
+    </article>
 
-      <div class="tc-top">
-        <h3>Most frequent exercises</h3>
-        <ul>${topList}</ul>
-      </div>
+    <article class="trading-card panel">
+      <h3 class="section-label">Monthly</h3>
+      ${monthlyHtml}
+    </article>
+
+    <article class="trading-card panel">
+      <h3 class="section-label">Per-Exercise</h3>
+      ${exerciseHtml}
     </article>
   `;
 
@@ -130,7 +210,7 @@ async function loadDemo() {
       throw new Error(`Request failed with status ${response.status}`);
     }
     const data = await response.json();
-    renderCard(data.stats, true);
+    renderStats(data.stats, true);
     setStatus('');
   } catch (error) {
     resultEl.hidden = true;
@@ -163,7 +243,7 @@ async function loadStats() {
       return;
     }
 
-    renderCard(data.stats, false);
+    renderStats(data.stats, false);
     setStatus('Connected to Hevy.', 'ok');
   } catch (error) {
     resultEl.hidden = true;

@@ -333,3 +333,67 @@ h1 {
   color: var(--muted);
   text-shadow: none;
 }
+
+/* Simple sections for Overall, Monthly, Per-Exercise */
+.result {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.section-label {
+  margin: 18px 0 8px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: left;
+}
+
+.panel .section-label {
+  margin-top: 0;
+}
+
+.stat-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-row:last-child {
+  border-bottom: none;
+}
+
+.stat-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.stat-row-head span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-comparers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.mini-comparer strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
