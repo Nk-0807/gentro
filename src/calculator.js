@@ -229,7 +229,7 @@ function getMonthKey(workout) {
 }
 
 function createAccumulator() {
-  return { weightKg: 0, sets: 0, reps: 0 };
+  return { weightKg: 0, sets: 0, reps: 0, topWeightKg: 0 };
 }
 
 function addSet(acc, set) {
@@ -238,6 +238,12 @@ function addSet(acc, set) {
   const reps = Number(set && set.reps);
   if (Number.isFinite(reps) && reps > 0) {
     acc.reps += reps;
+  }
+
+  // Heaviest single set. Bodyweight (0 kg) and missing weights stay at 0.
+  const weight = Number(set && set.weight_kg);
+  if (Number.isFinite(weight) && weight > acc.topWeightKg) {
+    acc.topWeightKg = weight;
   }
 
   acc.weightKg += getSetWeight(set);
@@ -284,6 +290,7 @@ function summarize(acc, workoutCount) {
     totalSets: acc.sets,
     totalReps: acc.reps,
     totalWeightKg,
+    topWeightKg: round(acc.topWeightKg, 2),
     comparers,
     equivalents: buildEquivalents(comparers),
   };
