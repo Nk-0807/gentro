@@ -3,29 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>gentro</title>
+    <title>gentro — What did you actually lift?</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="gentro home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10" />
+        </svg>
+        <span>gentro</span>
+      </a>
+      <span class="header-tag">WORKOUT REPORT</span>
+    </header>
+
     <main class="page">
-      <section class="card">
-        <h1>gentro</h1>
-        <p class="tagline">
-          Turn your Hevy workouts into fun comparisons and a gym personality card.
+      <section class="hero">
+        <p class="eyebrow">HEVY WORKOUT ANALYTICS</p>
+        <h1>What did you <span class="accent">actually</span> lift?</h1>
+        <p class="hero-copy">
+          Connect your Hevy account. Turn your training log into a gym personality card and a pile
+          of ridiculous comparisons.
         </p>
         <div class="actions">
-          <button type="button" class="btn btn-primary" id="connect-btn">
-            Connect with Hevy
-          </button>
-          <button type="button" class="btn btn-secondary" id="demo-btn">
-            Try Demo Mode
-          </button>
+          <button type="button" class="btn btn-primary" id="connect-btn">Connect with Hevy</button>
+          <button type="button" class="btn btn-ghost" id="demo-btn">Try Demo Mode</button>
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="result" id="result" hidden aria-live="polite"></section>
     </main>
+
+    <footer class="site-footer">
+      <span>gentro</span>
+      <span>Demo data is fake. Secrets stay on the server.</span>
+    </footer>
 
     <script src="app.js"></script>
   </body>

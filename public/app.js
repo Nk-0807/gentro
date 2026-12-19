@@ -12,8 +12,19 @@ const LOGIN_ERROR_MESSAGES = {
   login_failed: 'Hevy login did not complete. Please try again.',
 };
 
-// Short comparers for compact rows. Full list shows in the Overall card.
+// Short comparers for compact rows. Full list shows under the Overall tab.
 const COMPACT_COMPARER_IDS = ['bananas', 'labradors', 'hondaCivics'];
+
+const ICONS = {
+  reroll:
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>',
+};
+
+// View state for the current result.
+let currentStats = null;
+let personalityPool = [];
+let personalityIndex = 0;
+let activeTab = 'overall';
 
 function formatNumber(value, maxDecimals) {
   return Number(value).toLocaleString('en-US', {
@@ -30,6 +41,15 @@ function formatComparable(count) {
   if (abs >= 1) return formatNumber(count, 2);
   if (abs >= 0.01) return formatNumber(count, 3);
   return Number(count.toPrecision(2)).toLocaleString('en-US', { maximumFractionDigits: 6 });
+}
+
+function formatUnitWeight(kgEach) {
+  if (kgEach >= 1) return `${formatNumber(kgEach, 2)} kg each`;
+  return `${Number(kgEach.toPrecision(2)).toLocaleString('en-US', { maximumFractionDigits: 6 })} kg each`;
+}
+
+function formatKg(value) {
+  return `${formatNumber(value, 1)} kg`;
 }
 
 function escapeHtml(value) {
@@ -54,16 +74,10 @@ function setLoading(isLoading) {
 
 function renderMessage({ kicker, title, text }) {
   resultEl.innerHTML = `
-    <article class="trading-card empty-state">
-      <header class="tc-header">
-        <span class="tc-chip">gentro</span>
-        <span class="tc-rarity">${escapeHtml(kicker)}</span>
-      </header>
-      <div class="tc-portrait" aria-hidden="true">
-        <span class="tc-glyph">?</span>
-      </div>
-      <h2 class="tc-title">${escapeHtml(title)}</h2>
-      <p class="tc-tagline">${escapeHtml(text)}</p>
+    <article class="empty-card">
+      <p class="card-kicker">${escapeHtml(kicker)}</p>
+      <h2>${escapeHtml(title)}</h2>
+      <p class="empty-copy">${escapeHtml(text)}</p>
     </article>
   `;
   resultEl.hidden = false;
@@ -71,125 +85,247 @@ function renderMessage({ kicker, title, text }) {
 
 function renderCompactComparers(comparers) {
   const byId = new Map((comparers || []).map((item) => [item.id, item]));
+  const picked = COMPACT_COMPARER_IDS.map((id) => byId.get(id)).filter(Boolean);
 
-  return COMPACT_COMPARER_IDS.map((id) => byId.get(id))
-    .filter(Boolean)
-    .map(
-      (item) =>
-        `<span class="mini-comparer"><span aria-hidden="true">${item.emoji}</span> ${escapeHtml(
-          item.name
-        )}: <strong>${formatComparable(item.count)}</strong></span>`
-    )
-    .join('');
+  return `
+    <dl class="mini-comparers">
+      ${picked
+        .map(
+          (item) => `
+            <div>
+              <dt>${escapeHtml(item.name)}</dt>
+              <dd>${formatComparable(item.count)}</dd>
+            </div>`
+        )
+        .join('')}
+    </dl>
+  `;
 }
 
-function renderStats(stats, isDemo) {
-  const overall = stats.overall || stats;
-  const monthly = stats.monthly || [];
-  const perExercise = stats.perExercise || [];
-  const { personality } = stats;
-  const comparers = overall.comparers || stats.comparers || [];
-  const equivalents = overall.equivalents || stats.equivalents || {};
+function renderOverallPanel(overall) {
+  const comparers = overall.comparers || [];
 
+  if (!comparers.length) {
+    return '<p class="panel-empty">No comparisons yet.</p>';
+  }
+
+  return `
+    <ul class="equiv-grid">
+      ${comparers
+        .map(
+          (item, index) => `
+            <li class="equiv-card">
+              <span class="equiv-index">${String(index + 1).padStart(2, '0')}</span>
+              <span class="equiv-name">${escapeHtml(item.name)}</span>
+              <strong class="equiv-value">${formatComparable(item.count)}</strong>
+              <span class="equiv-meta">${formatUnitWeight(item.kgEach)}</span>
+            </li>`
+        )
+        .join('')}
+    </ul>
+  `;
+}
+
+function renderMonthlyPanel(monthly) {
+  if (!monthly.length) {
+    return '<p class="panel-empty">No monthly data yet.</p>';
+  }
+
+  return `
+    <div class="row-list">
+      ${monthly
+        .map(
+          (item) => `
+            <article class="stat-row">
+              <div class="stat-row-head">
+                <h3 class="stat-row-title">${escapeHtml(item.month)}</h3>
+                <span class="stat-row-total">${formatKg(item.totalWeightKg)}</span>
+              </div>
+              <p class="stat-row-meta">
+                <span>${item.workoutCount} ${item.workoutCount === 1 ? 'workout' : 'workouts'}</span>
+                <span>${item.totalSets} sets</span>
+                <span>${item.totalReps} reps</span>
+              </p>
+              ${renderCompactComparers(item.comparers)}
+            </article>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function renderExercisePanel(perExercise) {
+  if (!perExercise.length) {
+    return '<p class="panel-empty">No exercises yet.</p>';
+  }
+
+  return `
+    <div class="row-list">
+      ${perExercise
+        .map(
+          (item, index) => `
+            <article class="stat-row">
+              <span class="row-rank">${String(index + 1).padStart(2, '0')}</span>
+              <div class="row-body">
+                <div class="stat-row-head">
+                  <h3 class="stat-row-title">${escapeHtml(item.name)}</h3>
+                  <span class="stat-row-total">${formatKg(item.totalWeightKg)}</span>
+                </div>
+                <p class="stat-row-meta">
+                  <span>${item.totalSets} sets</span>
+                  <span>${item.totalReps} reps</span>
+                  <span>${item.workoutCount} ${item.workoutCount === 1 ? 'workout' : 'workouts'}</span>
+                </p>
+                ${renderCompactComparers(item.comparers)}
+              </div>
+            </article>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function renderTabPanel() {
+  const panelEl = document.getElementById('tab-panel');
+  if (!panelEl || !currentStats) return;
+
+  const overall = currentStats.overall || currentStats;
+
+  if (activeTab === 'monthly') {
+    panelEl.innerHTML = renderMonthlyPanel(currentStats.monthly || []);
+  } else if (activeTab === 'exercise') {
+    panelEl.innerHTML = renderExercisePanel(currentStats.perExercise || []);
+  } else {
+    panelEl.innerHTML = renderOverallPanel(overall);
+  }
+
+  resultEl.querySelectorAll('[data-tab]').forEach((tab) => {
+    const isActive = tab.dataset.tab === activeTab;
+    tab.classList.toggle('is-active', isActive);
+    tab.setAttribute('aria-selected', String(isActive));
+    tab.tabIndex = isActive ? 0 : -1;
+  });
+}
+
+function setPersonalityView(item) {
+  const titleEl = document.getElementById('nickname-title');
+  const subEl = document.getElementById('nickname-sub');
+  const badgeEl = document.getElementById('rarity-badge');
+  const cardEl = document.getElementById('identity-card');
+  if (!titleEl || !subEl || !badgeEl || !cardEl) return;
+
+  titleEl.textContent = item.title;
+  subEl.textContent = item.subtitle;
+  badgeEl.textContent = item.rarity;
+  badgeEl.className = `rarity-badge rarity-${item.rarity.toLowerCase()}`;
+  cardEl.dataset.rarity = item.rarity;
+}
+
+function renderResults(stats, isDemo) {
+  currentStats = stats;
+  activeTab = 'overall';
+
+  const overall = stats.overall || stats;
+  const personality = stats.personality || {};
   const chipLabel = isDemo ? 'Demo Mode' : 'Hevy Account';
+
+  personalityPool =
+    Array.isArray(personality.pool) && personality.pool.length
+      ? personality.pool
+      : [
+          {
+            title: personality.title || 'Certified Gym Rat',
+            subtitle: personality.subtitle || personality.tagline || '',
+            rarity: personality.rarity || 'COMMON',
+          },
+        ];
+
+  personalityIndex = Math.max(
+    0,
+    personalityPool.findIndex((item) => item.title === personality.title)
+  );
+  const shown = personalityPool[personalityIndex];
+
   const bodyweightNote =
     overall.totalWeightKg === 0 && overall.totalSets > 0
-      ? '<p class="tc-note">Bodyweight only: your sets added 0 kg. Still counts as work.</p>'
+      ? '<p class="card-note">Bodyweight only. Your sets added 0 kg. Still counts as work.</p>'
       : '';
 
-  // Full comparer list for Overall. Fall back to the old 3 keys if comparers are missing.
-  const comparerRows = comparers.length
-    ? comparers
-        .map(
-          (item) =>
-            `<li><span class="tc-emoji" aria-hidden="true">${item.emoji}</span><span>${escapeHtml(
-              item.name
-            )}</span><strong>${formatComparable(item.count)}</strong></li>`
-        )
-        .join('')
-    : `
-        <li><span class="tc-emoji" aria-hidden="true">🚗</span><span>Honda Civics</span><strong>${formatNumber(equivalents.hondaCivics || 0, 2)}</strong></li>
-        <li><span class="tc-emoji" aria-hidden="true">🐕</span><span>Labradors / Golden Retrievers</span><strong>${formatNumber(equivalents.goldenRetrievers || 0, 1)}</strong></li>
-        <li><span class="tc-emoji" aria-hidden="true">🍌</span><span>Bananas</span><strong>${formatNumber(equivalents.bananas || 0, 0)}</strong></li>
-      `;
-
-  const monthlyHtml = monthly.length
-    ? monthly
-        .map(
-          (item) => `
-            <div class="stat-row">
-              <div class="stat-row-head">
-                <strong>${escapeHtml(item.month)}</strong>
-                <span>${formatNumber(item.totalWeightKg, 1)} kg · ${item.workoutCount} ${
-                  item.workoutCount === 1 ? 'workout' : 'workouts'
-                } · ${item.totalSets} sets</span>
-              </div>
-              <div class="mini-comparers">${renderCompactComparers(item.comparers)}</div>
-            </div>`
-        )
-        .join('')
-    : '<p class="panel-empty">No monthly data yet.</p>';
-
-  const exerciseHtml = perExercise.length
-    ? perExercise
-        .map(
-          (item) => `
-            <div class="stat-row">
-              <div class="stat-row-head">
-                <strong>${escapeHtml(item.name)}</strong>
-                <span>${formatNumber(item.totalWeightKg, 1)} kg · ${item.totalSets} sets · ${
-                  item.totalReps
-                } reps</span>
-              </div>
-              <div class="mini-comparers">${renderCompactComparers(item.comparers)}</div>
-            </div>`
-        )
-        .join('')
-    : '<p class="panel-empty">No exercises yet.</p>';
-
   resultEl.innerHTML = `
-    <article class="trading-card">
-      <header class="tc-header">
-        <span class="tc-chip">${chipLabel}</span>
-        <span class="tc-rarity">Gym Personality</span>
-      </header>
-
-      <div class="tc-portrait" aria-hidden="true">
-        <span class="tc-glyph">${escapeHtml(personality.title.charAt(0))}</span>
+    <article class="trading-card identity-card" id="identity-card" data-rarity="${escapeHtml(shown.rarity)}">
+      <div class="card-top">
+        <span class="rarity-badge rarity-${escapeHtml(shown.rarity.toLowerCase())}" id="rarity-badge">${escapeHtml(shown.rarity)}</span>
+        <span class="card-source">${chipLabel}</span>
       </div>
 
-      <h2 class="tc-title">${escapeHtml(personality.title)}</h2>
-      <p class="tc-tagline">${escapeHtml(personality.tagline)}</p>
+      <div class="identity-main">
+        <div class="identity-text">
+          <p class="card-kicker">Gym Personality</p>
+          <h2 class="nickname" id="nickname-title">${escapeHtml(shown.title)}</h2>
+          <p class="nickname-sub" id="nickname-sub">${escapeHtml(shown.subtitle)}</p>
+        </div>
+        <button type="button" class="btn btn-reroll" id="reroll-btn">
+          ${ICONS.reroll}
+          <span>Reroll Title</span>
+        </button>
+      </div>
 
-      <h3 class="section-label">Overall</h3>
-      <div class="tc-total">
-        <span class="tc-total-label">Total weight lifted</span>
-        <strong class="tc-total-value">${formatNumber(overall.totalWeightKg, 1)} kg</strong>
+      <div class="metric-strip">
+        <div class="metric metric-main">
+          <span class="metric-label">Total lifted</span>
+          <strong class="metric-value">${formatNumber(overall.totalWeightKg, 1)}<small> kg</small></strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Workouts</span>
+          <strong class="metric-value">${overall.workoutCount}</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Sets</span>
+          <strong class="metric-value">${overall.totalSets}</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Reps</span>
+          <strong class="metric-value">${overall.totalReps}</strong>
+        </div>
       </div>
       ${bodyweightNote}
-
-      <ul class="tc-compare">${comparerRows}</ul>
-
-      <dl class="tc-stats">
-        <div><dt>Workouts</dt><dd>${overall.workoutCount}</dd></div>
-        <div><dt>Sets</dt><dd>${overall.totalSets}</dd></div>
-        <div><dt>Reps</dt><dd>${overall.totalReps}</dd></div>
-      </dl>
     </article>
 
-    <article class="trading-card panel">
-      <h3 class="section-label">Monthly</h3>
-      ${monthlyHtml}
-    </article>
-
-    <article class="trading-card panel">
-      <h3 class="section-label">Per-Exercise</h3>
-      ${exerciseHtml}
-    </article>
+    <section class="tabs-wrap" aria-label="Breakdown">
+      <div class="tabs" role="tablist" aria-label="Breakdown views">
+        <button type="button" class="tab is-active" role="tab" data-tab="overall" aria-selected="true">Overall</button>
+        <button type="button" class="tab" role="tab" data-tab="monthly" aria-selected="false" tabindex="-1">Monthly</button>
+        <button type="button" class="tab" role="tab" data-tab="exercise" aria-selected="false" tabindex="-1">Per-Exercise</button>
+      </div>
+      <div class="tab-panel" id="tab-panel" role="tabpanel"></div>
+    </section>
   `;
+
+  // Sync the badge and card state for the chosen title.
+  setPersonalityView(shown);
+  renderTabPanel();
 
   resultEl.hidden = false;
   resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function rerollTitle() {
+  if (personalityPool.length < 2) return;
+
+  let nextIndex = personalityIndex;
+  while (nextIndex === personalityIndex) {
+    nextIndex = Math.floor(Math.random() * personalityPool.length);
+  }
+  personalityIndex = nextIndex;
+  setPersonalityView(personalityPool[personalityIndex]);
+
+  const titleEl = document.getElementById('nickname-title');
+  if (titleEl) {
+    titleEl.classList.remove('is-rerolled');
+    // Restart the small CSS transition.
+    void titleEl.offsetWidth;
+    titleEl.classList.add('is-rerolled');
+  }
 }
 
 function renderEmpty() {
@@ -210,7 +346,7 @@ async function loadDemo() {
       throw new Error(`Request failed with status ${response.status}`);
     }
     const data = await response.json();
-    renderStats(data.stats, true);
+    renderResults(data.stats, true);
     setStatus('');
   } catch (error) {
     resultEl.hidden = true;
@@ -243,7 +379,7 @@ async function loadStats() {
       return;
     }
 
-    renderStats(data.stats, false);
+    renderResults(data.stats, false);
     setStatus('Connected to Hevy.', 'ok');
   } catch (error) {
     resultEl.hidden = true;
@@ -274,6 +410,20 @@ function handleReturnQuery() {
     loadStats();
   }
 }
+
+resultEl.addEventListener('click', (event) => {
+  const rerollBtn = event.target.closest('#reroll-btn');
+  if (rerollBtn) {
+    rerollTitle();
+    return;
+  }
+
+  const tab = event.target.closest('[data-tab]');
+  if (tab) {
+    activeTab = tab.dataset.tab;
+    renderTabPanel();
+  }
+});
 
 demoBtn.addEventListener('click', loadDemo);
 
