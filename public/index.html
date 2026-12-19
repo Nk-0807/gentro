@@ -7,19 +7,26 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="card">
-      <h1>gentro</h1>
-      <p class="tagline">
-        Turn your Hevy workouts into fun comparisons and a gym personality card.
-      </p>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="connect-btn">
-          Connect with Hevy
-        </button>
-        <button type="button" class="btn btn-secondary" id="demo-btn">
-          Try Demo Mode
-        </button>
-      </div>
+    <main class="page">
+      <section class="card">
+        <h1>gentro</h1>
+        <p class="tagline">
+          Turn your Hevy workouts into fun comparisons and a gym personality card.
+        </p>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="connect-btn">
+            Connect with Hevy
+          </button>
+          <button type="button" class="btn btn-secondary" id="demo-btn">
+            Try Demo Mode
+          </button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="result" id="result" hidden aria-live="polite"></section>
     </main>
+
+    <script src="app.js"></script>
   </body>
 </html>
