@@ -34,7 +34,10 @@ const ICONS = {
 let currentStats = null;
 let personalityPool = [];
 let personalityIndex = 0;
+let recentTitles = [];
+let currentBadge = '';
 let activeTab = 'overall';
+let exerciseFilter = 'all';
 
 // Toggle and expansion state. Reset on each new result.
 let showAll = { comparers: false, monthly: false, exercise: false };
@@ -82,17 +85,24 @@ function setStatus(message, type) {
   statusEl.textContent = message || '';
   statusEl.classList.toggle('is-error', type === 'error');
   statusEl.classList.toggle('is-ok', type === 'ok');
+  statusEl.classList.toggle('is-loading', type === 'loading');
 }
 
 function setLoading(isLoading) {
   demoBtn.disabled = isLoading;
   connectBtn.disabled = isLoading;
+  demoBtn.setAttribute('aria-busy', String(isLoading));
+  connectBtn.setAttribute('aria-busy', String(isLoading));
 }
 
 function clearResult() {
   currentStats = null;
   personalityPool = [];
   personalityIndex = 0;
+  recentTitles = [];
+  currentBadge = '';
+  activeTab = 'overall';
+  exerciseFilter = 'all';
   expandedExercises = new Set();
   showAll = { comparers: false, monthly: false, exercise: false };
   resultEl.hidden = true;
@@ -207,18 +217,47 @@ function renderMonthlyPanel(monthly) {
   `;
 }
 
+function formatTopWeight(kg) {
+  return kg > 0 ? `${formatNumber(kg, 2)} kg` : 'Bodyweight';
+}
+
+function renderSessions(sessions) {
+  if (!Array.isArray(sessions) || !sessions.length) return '';
+
+  return `
+    <p class="detail-label">By month</p>
+    <ul class="session-list">
+      ${sessions
+        .map(
+          (session) => `
+            <li>
+              <span class="session-month">${escapeHtml(session.month)}</span>
+              <span class="session-stats">
+                <span>${session.totalWeightKg > 0 ? formatKg(session.totalWeightKg) : '0 kg'}</span>
+                <span>${session.workoutCount} ${session.workoutCount === 1 ? 'workout' : 'workouts'}</span>
+                <span>${session.totalSets} sets</span>
+                <span>${session.totalReps} reps</span>
+                <span>top ${formatTopWeight(session.topWeightKg)}</span>
+              </span>
+            </li>`
+        )
+        .join('')}
+    </ul>
+  `;
+}
+
 function renderExerciseDetail(item) {
   const comparers = item.comparers || [];
-  const hasTopWeight = item.topWeightKg > 0;
 
   return `
     <div class="exercise-detail">
       <dl class="detail-grid">
-        <div><dt>Total lifted</dt><dd>${formatKg(item.totalWeightKg)}</dd></div>
-        <div><dt>Top weight</dt><dd>${hasTopWeight ? `${formatNumber(item.topWeightKg, 2)} kg` : 'Bodyweight'}</dd></div>
+        <div><dt>Total volume</dt><dd>${formatKg(item.totalWeightKg)}</dd></div>
+        <div><dt>Top weight</dt><dd>${formatTopWeight(item.topWeightKg)}</dd></div>
         <div><dt>Sets</dt><dd>${item.totalSets}</dd></div>
         <div><dt>Reps</dt><dd>${item.totalReps}</dd></div>
       </dl>
+      ${renderSessions(item.sessions)}
       <p class="detail-label">Equivalents</p>
       <ul class="detail-comparers">
         ${comparers
@@ -235,16 +274,54 @@ function renderExerciseDetail(item) {
   `;
 }
 
-function renderExercisePanel(perExercise) {
-  if (!perExercise.length) {
-    return '<p class="panel-empty">No exercises yet.</p>';
+// Returns the exercise list for the active time filter.
+function getExerciseView() {
+  const all = (currentStats && currentStats.perExercise) || [];
+  const latestMonth = currentStats && currentStats.latestMonth;
+  const month = exerciseFilter === 'month' ? latestMonth || null : null;
+  let list = all;
+  let emptyMessage = 'No exercises yet.';
+  let note = `${all.length} ${all.length === 1 ? 'exercise' : 'exercises'} across all workouts`;
+
+  if (exerciseFilter === 'month') {
+    if (!month) {
+      list = [];
+      emptyMessage = 'No valid workout dates in this data. Use All Time to see every exercise.';
+      note = 'This Month is not available';
+    } else {
+      const byMonth = (currentStats && currentStats.perExerciseMonthly) || {};
+      list = byMonth[month] || [];
+      emptyMessage = `No exercises logged in ${month}. Use All Time to see every exercise.`;
+      note = `Month: ${month} (newest month in your data)`;
+    }
   }
 
+  return { list, month, emptyMessage, note };
+}
+
+function renderExercisePanel() {
+  const view = getExerciseView();
+  const filterBar = `
+    <div class="filter-bar">
+      <div class="segmented" role="group" aria-label="Exercise time filter">
+        <button type="button" class="seg-btn${exerciseFilter === 'all' ? ' is-active' : ''}" data-action="exercise-filter" data-filter="all" aria-pressed="${exerciseFilter === 'all'}">All Time</button>
+        <button type="button" class="seg-btn${exerciseFilter === 'month' ? ' is-active' : ''}" data-action="exercise-filter" data-filter="month" aria-pressed="${exerciseFilter === 'month'}">This Month</button>
+      </div>
+      <span class="filter-note">${escapeHtml(view.note)}</span>
+    </div>
+  `;
+
+  if (!view.list.length) {
+    return `${filterBar}<p class="panel-empty">${escapeHtml(view.emptyMessage)}</p>`;
+  }
+
+  const perExercise = view.list;
   const limit = PREVIEW_LIMITS.exercise;
   const expanded = showAll.exercise;
   const visible = expanded ? perExercise : perExercise.slice(0, limit);
 
   return `
+    ${filterBar}
     <div class="row-list">
       ${visible
         .map((item, index) => {
@@ -258,7 +335,7 @@ function renderExercisePanel(perExercise) {
                 <button type="button" class="row-toggle" data-action="toggle-exercise" data-key="${escapeHtml(key)}" aria-expanded="${isOpen}">
                   <span class="row-toggle-main">
                     <span class="stat-row-title">${escapeHtml(item.name)}</span>
-                    <span class="row-toggle-meta">${item.totalSets} sets · ${item.totalReps} reps</span>
+                    <span class="row-toggle-meta">${item.totalSets} sets · ${item.totalReps} reps · top ${formatTopWeight(item.topWeightKg)}</span>
                   </span>
                   <span class="row-toggle-side">
                     <span class="stat-row-total">${formatKg(item.totalWeightKg)}</span>
@@ -284,7 +361,7 @@ function renderTabPanel() {
   if (activeTab === 'monthly') {
     panelEl.innerHTML = renderMonthlyPanel(currentStats.monthly || []);
   } else if (activeTab === 'exercise') {
-    panelEl.innerHTML = renderExercisePanel(currentStats.perExercise || []);
+    panelEl.innerHTML = renderExercisePanel();
   } else {
     panelEl.innerHTML = renderOverallPanel(overall);
   }
@@ -295,6 +372,7 @@ function renderTabPanel() {
     tab.setAttribute('aria-selected', String(isActive));
     tab.tabIndex = isActive ? 0 : -1;
   });
+  panelEl.setAttribute('aria-labelledby', `tab-${activeTab}`);
 }
 
 function setPersonalityView(item) {
@@ -314,12 +392,15 @@ function setPersonalityView(item) {
 function renderResults(stats, isDemo) {
   currentStats = stats;
   activeTab = 'overall';
+  exerciseFilter = 'all';
   showAll = { comparers: false, monthly: false, exercise: false };
   expandedExercises = new Set();
+  recentTitles = [];
 
   const overall = stats.overall || stats;
   const personality = stats.personality || {};
   const chipLabel = isDemo ? 'Demo Mode' : 'Hevy Account';
+  currentBadge = typeof personality.badge === 'string' ? personality.badge : '';
 
   personalityPool =
     Array.isArray(personality.pool) && personality.pool.length
@@ -337,6 +418,8 @@ function renderResults(stats, isDemo) {
     personalityPool.findIndex((item) => item.title === personality.title)
   );
   const shown = personalityPool[personalityIndex];
+  recentTitles = [shown.title];
+  const canReroll = personalityPool.length > 1;
 
   const bodyweightNote =
     overall.totalWeightKg === 0 && overall.totalSets > 0
@@ -346,17 +429,20 @@ function renderResults(stats, isDemo) {
   resultEl.innerHTML = `
     <article class="trading-card identity-card" id="identity-card" data-rarity="${escapeHtml(shown.rarity)}">
       <div class="card-top">
-        <span class="rarity-badge rarity-${escapeHtml(shown.rarity.toLowerCase())}" id="rarity-badge">${escapeHtml(shown.rarity)}</span>
+        <div class="card-badges">
+          <span class="rarity-badge rarity-${escapeHtml(shown.rarity.toLowerCase())}" id="rarity-badge">${escapeHtml(shown.rarity)}</span>
+          ${currentBadge ? `<span class="milestone-badge">${escapeHtml(currentBadge)}</span>` : ''}
+        </div>
         <span class="card-source">${chipLabel}</span>
       </div>
 
       <div class="identity-main">
         <div class="identity-text">
           <p class="card-kicker">Gym Personality</p>
-          <h2 class="nickname" id="nickname-title">${escapeHtml(shown.title)}</h2>
+          <h2 class="nickname" id="nickname-title" aria-live="polite" aria-atomic="true">${escapeHtml(shown.title)}</h2>
           <p class="nickname-sub" id="nickname-sub">${escapeHtml(shown.subtitle)}</p>
         </div>
-        <button type="button" class="btn btn-reroll" id="reroll-btn">
+        <button type="button" class="btn btn-reroll" id="reroll-btn"${canReroll ? '' : ' disabled title="No other titles for this data"'}>
           ${ICONS.reroll}
           <span>Reroll Title</span>
         </button>
@@ -385,11 +471,11 @@ function renderResults(stats, isDemo) {
 
     <section class="tabs-wrap" aria-label="Breakdown">
       <div class="tabs" role="tablist" aria-label="Breakdown views">
-        <button type="button" class="tab is-active" role="tab" data-tab="overall" aria-selected="true">Overall</button>
-        <button type="button" class="tab" role="tab" data-tab="monthly" aria-selected="false" tabindex="-1">Monthly</button>
-        <button type="button" class="tab" role="tab" data-tab="exercise" aria-selected="false" tabindex="-1">Per-Exercise</button>
+        <button type="button" class="tab is-active" role="tab" id="tab-overall" data-tab="overall" aria-controls="tab-panel" aria-selected="true">Overall</button>
+        <button type="button" class="tab" role="tab" id="tab-monthly" data-tab="monthly" aria-controls="tab-panel" aria-selected="false" tabindex="-1">Monthly</button>
+        <button type="button" class="tab" role="tab" id="tab-exercise" data-tab="exercise" aria-controls="tab-panel" aria-selected="false" tabindex="-1">Per-Exercise</button>
       </div>
-      <div class="tab-panel" id="tab-panel" role="tabpanel"></div>
+      <div class="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby="tab-overall"></div>
     </section>
   `;
 
@@ -401,15 +487,35 @@ function renderResults(stats, isDemo) {
   resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Pick a random title. Never repeat the current one. On larger pools, also
+// skip the last few titles to keep rerolls feeling fresh.
+function pickRerollIndex() {
+  const total = personalityPool.length;
+  if (total < 2) return personalityIndex;
+
+  const recentWindow = total > 4 ? 3 : total > 2 ? 1 : 0;
+  const recent = new Set(recentTitles.slice(-recentWindow));
+  const fresh = [];
+  const other = [];
+
+  for (let i = 0; i < total; i += 1) {
+    if (i === personalityIndex) continue;
+    other.push(i);
+    if (!recent.has(personalityPool[i].title)) fresh.push(i);
+  }
+
+  const choices = fresh.length ? fresh : other;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
 function rerollTitle() {
   if (personalityPool.length < 2) return;
 
-  let nextIndex = personalityIndex;
-  while (nextIndex === personalityIndex) {
-    nextIndex = Math.floor(Math.random() * personalityPool.length);
-  }
-  personalityIndex = nextIndex;
-  setPersonalityView(personalityPool[personalityIndex]);
+  personalityIndex = pickRerollIndex();
+  const chosen = personalityPool[personalityIndex];
+  recentTitles.push(chosen.title);
+  if (recentTitles.length > 8) recentTitles = recentTitles.slice(-8);
+  setPersonalityView(chosen);
 
   const titleEl = document.getElementById('nickname-title');
   if (titleEl) {
@@ -434,7 +540,7 @@ function renderEmpty(isDemo) {
 async function loadDemo() {
   const seq = ++requestSeq;
   clearResult();
-  setStatus('Loading demo...');
+  setStatus('Loading demo data...', 'loading');
   setLoading(true);
 
   try {
@@ -467,7 +573,7 @@ async function loadDemo() {
 async function loadStats() {
   const seq = ++requestSeq;
   clearResult();
-  setStatus('Connected. Loading your workouts...');
+  setStatus('Connected. Loading your workouts...', 'loading');
   setLoading(true);
 
   try {
@@ -487,7 +593,13 @@ async function loadStats() {
         setStatus(message, 'error');
         return;
       }
-      throw new Error(data.error || `Request failed with status ${response.status}`);
+      const message =
+        typeof data.message === 'string' && data.message
+          ? data.message
+          : 'Could not load your Hevy workouts. Please try again.';
+      clearResult();
+      setStatus(message, 'error');
+      return;
     }
 
     if (!data.stats || data.stats.workoutCount === 0) {
@@ -501,7 +613,11 @@ async function loadStats() {
   } catch (error) {
     if (seq !== requestSeq) return;
     clearResult();
-    setStatus('Could not load your Hevy workouts. Please try again.', 'error');
+    const message =
+      error instanceof TypeError
+        ? 'Could not reach the server. Check your connection and try again.'
+        : 'Could not load your Hevy workouts. Please try again.';
+    setStatus(message, 'error');
   } finally {
     if (seq === requestSeq) setLoading(false);
   }
@@ -529,6 +645,28 @@ function handleReturnQuery() {
   }
 }
 
+function toggleMoreGroup(group) {
+  if (!(group in showAll)) return;
+  showAll[group] = !showAll[group];
+  renderTabPanel();
+  const button = resultEl.querySelector(
+    `[data-action="toggle-more"][data-group="${group}"]`
+  );
+  if (button) button.focus();
+}
+
+function setExerciseFilter(next) {
+  if (next !== 'all' && next !== 'month') return;
+  if (next === exerciseFilter) return;
+  exerciseFilter = next;
+  showAll.exercise = false;
+  renderTabPanel();
+  const activeFilter = resultEl.querySelector(
+    '[data-action="exercise-filter"][aria-pressed="true"]'
+  );
+  if (activeFilter) activeFilter.focus();
+}
+
 resultEl.addEventListener('click', (event) => {
   const rerollBtn = event.target.closest('#reroll-btn');
   if (rerollBtn) {
@@ -545,11 +683,13 @@ resultEl.addEventListener('click', (event) => {
 
   const moreBtn = event.target.closest('[data-action="toggle-more"]');
   if (moreBtn) {
-    const group = moreBtn.dataset.group;
-    if (group in showAll) {
-      showAll[group] = !showAll[group];
-      renderTabPanel();
-    }
+    toggleMoreGroup(moreBtn.dataset.group);
+    return;
+  }
+
+  const filterBtn = event.target.closest('[data-action="exercise-filter"]');
+  if (filterBtn) {
+    setExerciseFilter(filterBtn.dataset.filter);
     return;
   }
 
@@ -557,7 +697,7 @@ resultEl.addEventListener('click', (event) => {
   if (exerciseToggle) {
     const key = exerciseToggle.dataset.key;
     const row = exerciseToggle.closest('.exercise-row');
-    const item = (currentStats.perExercise || []).find(
+    const item = getExerciseView().list.find(
       (entry) => entry.name.toLowerCase() === key
     );
 
@@ -581,6 +721,34 @@ resultEl.addEventListener('click', (event) => {
     } else if (existingDetail) {
       existingDetail.remove();
     }
+  }
+});
+
+resultEl.addEventListener('keydown', (event) => {
+  const tab = event.target.closest('[data-tab]');
+  if (tab) {
+    const tabs = ['overall', 'monthly', 'exercise'];
+    const index = tabs.indexOf(activeTab);
+    let nextIndex = -1;
+
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+
+    event.preventDefault();
+    activeTab = tabs[nextIndex];
+    renderTabPanel();
+    const activeTabEl = resultEl.querySelector(`[data-tab="${activeTab}"]`);
+    if (activeTabEl) activeTabEl.focus();
+    return;
+  }
+
+  const filterBtn = event.target.closest('[data-action="exercise-filter"]');
+  if (filterBtn && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    setExerciseFilter(exerciseFilter === 'all' ? 'month' : 'all');
   }
 });
 

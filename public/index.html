@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090b" />
     <title>gentro — What did you actually lift?</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -30,6 +31,9 @@
           <button type="button" class="btn btn-ghost" id="demo-btn">Try Demo Mode</button>
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
+        <noscript>
+          <p class="status is-error">gentro needs JavaScript to load workouts. Turn it on, then reload.</p>
+        </noscript>
       </section>
 
       <section class="result" id="result" hidden aria-live="polite"></section>

@@ -208,6 +208,10 @@ button {
   color: var(--accent);
 }
 
+.btn-reroll:disabled {
+  cursor: not-allowed;
+}
+
 .btn-reroll svg {
   width: 15px;
   height: 15px;
@@ -229,6 +233,14 @@ button {
 
 .status.is-ok {
   color: var(--ok);
+}
+
+.status.is-loading {
+  color: var(--text);
+}
+
+.status:empty {
+  min-height: 0;
 }
 
 /* Results */
@@ -254,7 +266,30 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.milestone-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .rarity-badge {
@@ -430,6 +465,10 @@ button {
   color: var(--text);
   border-bottom-color: var(--accent);
   background: var(--surface-2);
+}
+
+.tabs .tab:focus-visible {
+  outline-offset: -2px;
 }
 
 .tab-panel {
@@ -806,6 +845,112 @@ button {
   white-space: nowrap;
 }
 
+/* Per-exercise time filter */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-bottom: 14px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.seg-btn {
+  padding: 7px 12px;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.seg-btn + .seg-btn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.filter-note {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Session month breakdown in expanded exercise */
+.session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+
+.session-list li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 12px;
+}
+
+.session-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.session-month {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.session-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-stats span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* Footer */
 .site-footer {
   display: flex;
@@ -863,6 +1008,32 @@ button {
 
   .row-toggle {
     gap: 8px;
+  }
+
+  .filter-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filter-note {
+    text-align: left;
+  }
+
+  .stat-row-total {
+    font-size: 0.88rem;
+  }
+
+  .session-stats {
+    gap: 2px 10px;
+  }
+
+  .session-list li {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .card-source {
+    margin-left: auto;
   }
 
   .actions .btn {
