@@ -1,21 +1,23 @@
 :root {
-  --bg: #09090b;
-  --surface: #111114;
-  --surface-2: #17171b;
-  --surface-3: #1d1d22;
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --text: #fafafa;
-  --muted: #a1a1aa;
-  --dim: #71717a;
-  --accent: #d4ff3f;
-  --accent-ink: #0a0a0a;
-  --accent-soft: rgba(212, 255, 63, 0.1);
-  --danger: #ff6b6b;
-  --ok: #9ae66e;
+  --bg: #0b0c0d;
+  --surface: #121416;
+  --surface-2: #181b1e;
+  --surface-3: #202428;
+  --border: #2a2f34;
+  --border-strong: #4b535a;
+  --text: #f4f2ec;
+  --muted: #aab0b5;
+  --dim: #7b838a;
+  --accent: #ff5c1a;
+  --accent-hover: #ff7a3f;
+  --accent-ink: #0b0c0d;
+  --accent-soft: rgba(255, 92, 26, 0.12);
+  --danger: #ff6b5c;
+  --ok: #a8c66c;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Fira Code", Consolas,
     "Liberation Mono", monospace;
+  --radius: 2px;
 }
 
 * {
@@ -56,8 +58,9 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .brand {
@@ -68,8 +71,8 @@ button {
   text-decoration: none;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -78,44 +81,45 @@ button {
   height: 22px;
   fill: none;
   stroke: var(--accent);
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: square;
 }
 
 .header-tag {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   letter-spacing: 0.16em;
   color: var(--dim);
+  white-space: nowrap;
 }
 
 /* Layout */
 .page {
   flex: 1;
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 56px 24px 72px;
+  padding: 48px 24px 64px;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
 }
 
 .hero {
-  max-width: 640px;
+  max-width: 680px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .eyebrow,
 .card-kicker,
 .metric-label,
-.section-label {
+.detail-label {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -125,9 +129,9 @@ button {
 }
 
 .hero h1 {
-  font-size: clamp(2.2rem, 5vw, 3.6rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.4rem, 5.6vw, 4.2rem);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
   font-weight: 800;
 }
 
@@ -136,7 +140,7 @@ button {
 }
 
 .hero-copy {
-  max-width: 520px;
+  max-width: 560px;
   color: var(--muted);
   font-size: 1rem;
 }
@@ -144,8 +148,8 @@ button {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 .btn {
@@ -153,18 +157,21 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 13px 20px;
+  min-height: 46px;
+  padding: 12px 22px;
   border: 1px solid transparent;
-  border-radius: 4px;
-  font-size: 0.95rem;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: wait;
 }
 
@@ -180,7 +187,7 @@ button {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #c5f02a;
+  background: var(--accent-hover);
 }
 
 .btn-ghost {
@@ -196,8 +203,9 @@ button {
 
 .btn-reroll {
   flex-shrink: 0;
-  padding: 9px 14px;
-  font-size: 0.8rem;
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 0.7rem;
   background: var(--surface-2);
   border-color: var(--border-strong);
   color: var(--text);
@@ -206,6 +214,7 @@ button {
 .btn-reroll:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
+  background: var(--surface-2);
 }
 
 .btn-reroll:disabled {
@@ -213,8 +222,8 @@ button {
 }
 
 .btn-reroll svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -223,7 +232,7 @@ button {
 
 .status {
   min-height: 1.3rem;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -247,7 +256,7 @@ button {
 .result {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .trading-card,
@@ -255,11 +264,13 @@ button {
 .tabs-wrap {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
+  box-shadow: none;
 }
 
 .trading-card {
-  padding: 24px;
+  padding: 0;
+  border-top: 2px solid var(--accent);
 }
 
 .card-top {
@@ -268,6 +279,8 @@ button {
   justify-content: space-between;
   gap: 10px 12px;
   flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 .card-badges {
@@ -277,31 +290,28 @@ button {
   gap: 6px;
 }
 
-.milestone-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
+.milestone-badge,
 .rarity-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 4px 8px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.milestone-badge {
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.rarity-badge {
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -312,7 +322,7 @@ button {
 
 .rarity-uncommon {
   color: var(--text);
-  border-color: #a1a1aa;
+  border-color: var(--muted);
 }
 
 .rarity-rare {
@@ -329,8 +339,8 @@ button {
 
 .card-source {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
 }
@@ -340,8 +350,7 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 26px 20px;
 }
 
 .identity-text {
@@ -349,22 +358,22 @@ button {
 }
 
 .nickname {
-  margin-top: 6px;
-  font-size: clamp(1.9rem, 4vw, 2.9rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  margin-top: 8px;
+  font-size: clamp(1.7rem, 3.8vw, 2.8rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .nickname.is-rerolled {
-  animation: title-in 180ms ease-out;
+  animation: title-in 160ms ease-out;
 }
 
 @keyframes title-in {
   from {
-    opacity: 0.25;
-    transform: translateY(3px);
+    opacity: 0.3;
+    transform: translateY(2px);
   }
   to {
     opacity: 1;
@@ -374,54 +383,52 @@ button {
 
 .nickname-sub {
   margin-top: 10px;
-  max-width: 520px;
+  max-width: 640px;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
 }
 
 .metric-strip {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 1px;
-  margin-top: 20px;
   background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  overflow: hidden;
+  border-top: 1px solid var(--border);
 }
 
 .metric {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 14px 16px;
+  padding: 16px 20px;
   background: var(--surface-2);
 }
 
 .metric-value {
   font-family: var(--font-mono);
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  color: var(--text);
 }
 
 .metric-value small {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 500;
   color: var(--muted);
 }
 
 .metric-main .metric-value {
   color: var(--accent);
-  font-size: 1.9rem;
+  font-size: 1.85rem;
 }
 
 .card-note {
-  margin-top: 14px;
+  margin: 16px 20px 20px;
   padding: 10px 12px;
   border: 1px dashed var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-size: 0.84rem;
 }
@@ -433,20 +440,18 @@ button {
 
 .tabs {
   display: flex;
-  gap: 0;
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
 }
 
 .tab {
   flex: 1 1 0;
-  min-width: 108px;
-  padding: 14px 16px;
+  min-width: 0;
+  padding: 14px 12px;
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -462,7 +467,7 @@ button {
 }
 
 .tab.is-active {
-  color: var(--text);
+  color: var(--accent);
   border-bottom-color: var(--accent);
   background: var(--surface-2);
 }
@@ -472,24 +477,26 @@ button {
 }
 
 .tab-panel {
-  padding: 20px;
+  padding: 18px 20px;
 }
 
 .panel-empty {
-  padding: 20px 0;
+  padding: 22px 0;
   color: var(--muted);
   font-size: 0.9rem;
   text-align: center;
 }
 
-/* Overall equivalent cards */
+/* Overall equivalent grid */
 .equiv-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
 }
 
 .equiv-card {
@@ -500,23 +507,22 @@ button {
     "value value"
     "meta meta";
   gap: 6px 10px;
-  padding: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  padding: 14px 16px;
+  background: var(--surface);
 }
 
 .equiv-index {
   grid-area: index;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--dim);
   align-self: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .equiv-name {
   grid-area: name;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text);
 }
@@ -524,7 +530,7 @@ button {
 .equiv-value {
   grid-area: value;
   font-family: var(--font-mono);
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -535,7 +541,7 @@ button {
 .equiv-meta {
   grid-area: meta;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--dim);
 }
 
@@ -548,26 +554,27 @@ button {
 .stat-row {
   display: flex;
   gap: 14px;
-  padding: 16px 0;
+  padding: 15px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .stat-row:first-child {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .stat-row:last-child {
   border-bottom: 0;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 .row-rank {
   flex-shrink: 0;
-  width: 24px;
+  width: 22px;
   padding-top: 3px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .row-body {
@@ -584,14 +591,14 @@ button {
 }
 
 .stat-row-title {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .stat-row-total {
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--accent);
@@ -604,7 +611,7 @@ button {
   gap: 4px 14px;
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -612,8 +619,8 @@ button {
 .mini-comparers {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 10px 0 0;
+  gap: 6px 20px;
+  margin: 9px 0 0;
 }
 
 .mini-comparers div {
@@ -623,14 +630,14 @@ button {
 }
 
 .mini-comparers dt {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--dim);
 }
 
 .mini-comparers dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -638,21 +645,22 @@ button {
 
 /* Empty state */
 .empty-card {
-  padding: 32px 24px;
+  padding: 36px 24px;
   text-align: center;
+  border-top: 2px solid var(--accent);
 }
 
 .empty-card h2 {
   margin-top: 8px;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   letter-spacing: -0.02em;
 }
 
 .empty-copy {
   margin: 10px auto 0;
-  max-width: 420px;
+  max-width: 440px;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 /* Show all / show less */
@@ -666,12 +674,13 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  min-height: 40px;
+  padding: 8px 16px;
   background: transparent;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -733,7 +742,7 @@ button {
 
 .row-toggle-meta {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -770,7 +779,8 @@ button {
   padding: 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius);
 }
 
 .detail-grid {
@@ -780,8 +790,6 @@ button {
   margin: 0;
   background: var(--border);
   border: 1px solid var(--border);
-  border-radius: 3px;
-  overflow: hidden;
 }
 
 .detail-grid div {
@@ -792,10 +800,9 @@ button {
   background: var(--surface-3);
 }
 
-.detail-grid dt,
-.detail-label {
+.detail-grid dt {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -804,7 +811,7 @@ button {
 .detail-grid dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -860,17 +867,18 @@ button {
 .segmented {
   display: inline-flex;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface-2);
 }
 
 .seg-btn {
-  padding: 7px 12px;
+  min-height: 38px;
+  padding: 8px 14px;
   background: transparent;
   border: 0;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -903,6 +911,7 @@ button {
   font-size: 0.68rem;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* Session month breakdown in expanded exercise */
@@ -911,7 +920,7 @@ button {
   margin: 0;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--surface-3);
 }
 
@@ -929,7 +938,7 @@ button {
 
 .session-month {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -941,7 +950,7 @@ button {
   flex-wrap: wrap;
   gap: 2px 12px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -957,29 +966,31 @@ button {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 18px 24px;
+  padding: 16px 24px;
+  background: var(--surface);
   border-top: 1px solid var(--border);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--dim);
 }
 
 /* Responsive */
 @media (max-width: 720px) {
   .page {
-    padding: 36px 16px 56px;
-    gap: 28px;
+    padding: 32px 16px 48px;
+    gap: 26px;
   }
 
-  .trading-card {
-    padding: 18px;
+  .card-top {
+    padding: 12px 16px;
   }
 
   .identity-main {
     flex-direction: column;
     gap: 16px;
-    padding: 18px 0;
+    padding: 20px 16px;
   }
 
   .btn-reroll {
@@ -990,12 +1001,26 @@ button {
     grid-template-columns: 1fr 1fr;
   }
 
+  .metric {
+    padding: 14px 16px;
+  }
+
   .metric-main {
     grid-column: 1 / -1;
   }
 
+  .card-note {
+    margin: 14px 16px 16px;
+  }
+
   .tab-panel {
     padding: 14px;
+  }
+
+  .tab {
+    padding: 14px 6px;
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
   }
 
   .equiv-grid {
@@ -1010,6 +1035,10 @@ button {
     gap: 8px;
   }
 
+  .stat-row-total {
+    font-size: 0.86rem;
+  }
+
   .filter-bar {
     align-items: flex-start;
     flex-direction: column;
@@ -1019,21 +1048,13 @@ button {
     text-align: left;
   }
 
-  .stat-row-total {
-    font-size: 0.88rem;
-  }
-
-  .session-stats {
-    gap: 2px 10px;
-  }
-
   .session-list li {
     grid-template-columns: 1fr;
     gap: 3px;
   }
 
-  .card-source {
-    margin-left: auto;
+  .session-stats {
+    gap: 2px 10px;
   }
 
   .actions .btn {
@@ -1046,6 +1067,23 @@ button {
 
   .site-footer {
     padding: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .header-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+  }
+
+  .tab {
+    padding: 13px 4px;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+  }
+
+  .metric-main .metric-value {
+    font-size: 1.6rem;
   }
 }
 

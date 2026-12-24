@@ -34,7 +34,7 @@ const ICONS = {
 let currentStats = null;
 let personalityPool = [];
 let personalityIndex = 0;
-let recentTitles = [];
+let titleDeck = [];
 let currentBadge = '';
 let activeTab = 'overall';
 let exerciseFilter = 'all';
@@ -99,7 +99,7 @@ function clearResult() {
   currentStats = null;
   personalityPool = [];
   personalityIndex = 0;
-  recentTitles = [];
+  titleDeck = [];
   currentBadge = '';
   activeTab = 'overall';
   exerciseFilter = 'all';
@@ -395,7 +395,7 @@ function renderResults(stats, isDemo) {
   exerciseFilter = 'all';
   showAll = { comparers: false, monthly: false, exercise: false };
   expandedExercises = new Set();
-  recentTitles = [];
+  titleDeck = [];
 
   const overall = stats.overall || stats;
   const personality = stats.personality || {};
@@ -418,7 +418,7 @@ function renderResults(stats, isDemo) {
     personalityPool.findIndex((item) => item.title === personality.title)
   );
   const shown = personalityPool[personalityIndex];
-  recentTitles = [shown.title];
+  resetTitleDeck();
   const canReroll = personalityPool.length > 1;
 
   const bodyweightNote =
@@ -487,34 +487,32 @@ function renderResults(stats, isDemo) {
   resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// Pick a random title. Never repeat the current one. On larger pools, also
-// skip the last few titles to keep rerolls feeling fresh.
-function pickRerollIndex() {
-  const total = personalityPool.length;
-  if (total < 2) return personalityIndex;
-
-  const recentWindow = total > 4 ? 3 : total > 2 ? 1 : 0;
-  const recent = new Set(recentTitles.slice(-recentWindow));
-  const fresh = [];
-  const other = [];
-
-  for (let i = 0; i < total; i += 1) {
-    if (i === personalityIndex) continue;
-    other.push(i);
-    if (!recent.has(personalityPool[i].title)) fresh.push(i);
+function shuffleIndices(list) {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
   }
+  return list;
+}
 
-  const choices = fresh.length ? fresh : other;
-  return choices[Math.floor(Math.random() * choices.length)];
+// Build a shuffled deck of every title except the current one. Rerolls draw
+// from the deck, so each combination shows once before any repeat.
+function resetTitleDeck() {
+  const deck = [];
+  for (let i = 0; i < personalityPool.length; i += 1) {
+    if (i !== personalityIndex) deck.push(i);
+  }
+  titleDeck = shuffleIndices(deck);
 }
 
 function rerollTitle() {
   if (personalityPool.length < 2) return;
 
-  personalityIndex = pickRerollIndex();
+  if (!titleDeck.length) resetTitleDeck();
+  if (!titleDeck.length) return;
+
+  personalityIndex = titleDeck.pop();
   const chosen = personalityPool[personalityIndex];
-  recentTitles.push(chosen.title);
-  if (recentTitles.length > 8) recentTitles = recentTitles.slice(-8);
   setPersonalityView(chosen);
 
   const titleEl = document.getElementById('nickname-title');
