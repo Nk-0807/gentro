@@ -16,15 +16,20 @@ Turn your Hevy workouts into two things:
 npm install
 ```
 
-Create a `.env` file in the project folder with your Hevy OAuth values:
+Create a Hevy OAuth app and .env values:
 
-```env
-HEVY_CLIENT_ID=your_client_id
-HEVY_CLIENT_SECRET=your_client_secret
-HEVY_REDIRECT_URI=http://localhost:3000/api/auth/callback
-```
+1. Go to [Hevy Developers](https://developers.hevy.com/apps) and create an OAuth app.
+2. Add the redirect URI for this app. For local use, use `http://localhost:3000/api/auth/callback`.
+3. Enable the `read-workout` scope. The app needs it to read workouts.
+4. Copy the client ID and client secret into `.env`.
 
-The redirect URI must match the callback URL registered with Hevy. You can get OAuth credentials from Hevy. Do not commit `.env`.
+   ```env
+   HEVY_CLIENT_ID=your_client_id
+   HEVY_CLIENT_SECRET=your_client_secret
+   HEVY_REDIRECT_URI=http://localhost:3000/api/auth/callback
+   ```
+
+New Hevy OAuth apps can connect up to 10 accounts before Hevy reviews the app. The `HEVY_REDIRECT_URI` value must match a redirect URI in the Hevy app exactly. For a hosted copy, set it to the public callback URL, for example `https://your-app.example/api/auth/callback`, and add that URL in Hevy too. Do not commit `.env`.
 
 ## Run
 
@@ -34,12 +39,14 @@ npm start
 
 Open [http://localhost:3000](http://localhost:3000).
 
+The server always uses port `3000` (`const PORT = 3000` in `server.js`). It ignores a `PORT` environment variable. If your host assigns a port through `PORT`, edit `server.js` and set `HEVY_REDIRECT_URI` to match the public URL.
+
 - Click **Try Demo Mode** to load fake sample workouts. No account is needed.
 - Click **Connect with Hevy** to sign in through Hevy OAuth. The app then loads your recent workouts.
 
 ## Demo Mode
 
-Demo Mode uses `src/demoWorkouts.js`, a small set of fake Hevy-style workouts. It runs the same calculator as real data. It never calls Hevy and never needs `.env`.
+Demo Mode uses `src/demoWorkouts.js`, a small set of fake Hevy-style workouts spread across October, November, and December 2026. It runs the same calculator as real data, so the Monthly and Per-Exercise month filters have more than one month to show. It never calls Hevy and never needs `.env`.
 
 ## Hevy OAuth
 

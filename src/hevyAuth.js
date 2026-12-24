@@ -29,8 +29,16 @@ function parseCookies(header) {
     const index = part.indexOf('=');
     if (index === -1) continue;
     const key = part.slice(0, index).trim();
-    const value = part.slice(index + 1).trim();
-    if (key) cookies[key] = decodeURIComponent(value);
+    const raw = part.slice(index + 1).trim();
+    if (!key) continue;
+
+    // A bad cookie value must not crash the server. Keep it raw so the
+    // session ID check rejects it cleanly.
+    try {
+      cookies[key] = decodeURIComponent(raw);
+    } catch (err) {
+      cookies[key] = raw;
+    }
   }
   return cookies;
 }

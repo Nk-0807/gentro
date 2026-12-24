@@ -3,7 +3,7 @@ const demoWorkouts = [
   {
     id: 'demo-1',
     title: 'Push Day',
-    start_time: '2026-12-01T17:30:00Z',
+    start_time: '2026-10-27T17:30:00Z',
     exercises: [
       {
         title: 'Bench Press (Barbell)',
@@ -43,7 +43,7 @@ const demoWorkouts = [
   {
     id: 'demo-2',
     title: 'Pull Day',
-    start_time: '2026-12-03T18:00:00Z',
+    start_time: '2026-11-05T18:00:00Z',
     exercises: [
       {
         title: 'Deadlift (Barbell)',
@@ -83,7 +83,7 @@ const demoWorkouts = [
   {
     id: 'demo-3',
     title: 'Push Day',
-    start_time: '2026-12-06T17:45:00Z',
+    start_time: '2026-11-19T17:45:00Z',
     exercises: [
       {
         title: 'Bench Press (Barbell)',
@@ -115,7 +115,7 @@ const demoWorkouts = [
   {
     id: 'demo-4',
     title: 'Leg Day',
-    start_time: '2026-12-09T18:15:00Z',
+    start_time: '2026-12-04T18:15:00Z',
     exercises: [
       {
         title: 'Squat (Barbell)',
