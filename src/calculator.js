@@ -70,144 +70,135 @@ const MUSCLE_LABELS = MUSCLE_RULES.reduce((map, rule) => {
   return map;
 }, { other: OTHER_MUSCLE.label });
 
-// Second title part: a role tied to the top muscle group.
-const MUSCLE_TITLE_NOUNS = ['Specialist', 'Loyalist', 'Foreman', 'Regular', 'Crew', 'Department'];
+// One-word muscle cue for exercises with a one-word name (for example Squat).
+const MUSCLE_TITLE_WORDS = {
+  chest: 'Chest',
+  back: 'Back',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  calves: 'Calves',
+  shoulders: 'Shoulders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  core: 'Core',
+  cardio: 'Cardio',
+  other: 'Iron',
+};
 
-// Third title part: short tags with a real data test and a matching detail line.
-const TITLE_TAGS = [
+// Last word of the title: one funny noun tied to a real training pattern.
+const TITLE_ENDINGS = [
   {
-    label: 'Freight-Class Tonnage',
+    word: 'Hauler',
     test: (ctx) => ctx.totalWeightKg >= 100000,
     detail: (ctx) => `${formatNumber(ctx.totalWeightKg, 1)} kg moved. That is a shipping manifest.`,
   },
   {
-    label: 'Tonnage Heavyweight',
-    test: (ctx) => ctx.totalWeightKg >= 40000,
-    detail: (ctx) =>
-      `${formatNumber(ctx.totalWeightKg, 1)} kg moved across ${ctx.workoutCount} workouts.`,
-  },
-  {
-    label: 'Volume Menace',
+    word: 'Menace',
     test: (ctx) => ctx.totalWeightKg >= 25000,
     detail: (ctx) => `${formatNumber(ctx.totalWeightKg, 1)} kg moved. The plates noticed.`,
   },
   {
-    label: 'Volume Builder',
+    word: 'Merchant',
     test: (ctx) => ctx.totalWeightKg >= 8000,
-    detail: (ctx) => `${formatNumber(ctx.totalWeightKg, 1)} kg moved. The base is growing.`,
+    detail: (ctx) => `${formatNumber(ctx.totalWeightKg, 1)} kg moved. The inventory keeps growing.`,
   },
   {
-    label: 'Two-Plate Club',
-    test: (ctx) => ctx.topLiftKg >= 200,
-    detail: (ctx) => `Top single: ${formatNumber(ctx.topLiftKg, 1)} kg.`,
-  },
-  {
-    label: 'Heavy Single Owner',
+    word: 'Heavyweight',
     test: (ctx) => ctx.topLiftKg >= 140,
     detail: (ctx) => `Top single: ${formatNumber(ctx.topLiftKg, 1)} kg.`,
   },
   {
-    label: 'Big Plate Regular',
-    test: (ctx) => ctx.topLiftKg >= 100,
-    detail: (ctx) => `Top single: ${formatNumber(ctx.topLiftKg, 1)} kg.`,
-  },
-  {
-    label: 'Loading Zone Regular',
-    test: (ctx) => ctx.topLiftKg >= 60,
-    detail: (ctx) => `Top single: ${formatNumber(ctx.topLiftKg, 1)} kg.`,
-  },
-  {
-    label: 'Calendar Enforcer',
+    word: 'Enforcer',
     test: (ctx) => ctx.workoutCount >= 20,
     detail: (ctx) => `${ctx.workoutCount} workouts logged. The calendar has no excuses.`,
   },
   {
-    label: 'Consistency Machine',
+    word: 'Machine',
     test: (ctx) => ctx.workoutCount >= 10,
     detail: (ctx) => `${ctx.workoutCount} workouts logged. Showing up is the habit.`,
   },
   {
-    label: 'Weekly Grinder',
+    word: 'Fixture',
     test: (ctx) => ctx.workoutCount >= 5,
     detail: (ctx) => `${ctx.workoutCount} workouts logged. The routine is holding.`,
   },
   {
-    label: 'Habit Builder',
+    word: 'Regular',
     test: (ctx) => ctx.workoutCount >= 3,
     detail: (ctx) => `${ctx.workoutCount} workouts logged. The pattern is forming.`,
   },
   {
-    label: 'Early Days',
+    word: 'Stacker',
+    test: (ctx) => ctx.totalSets >= 50,
+    detail: (ctx) => `${ctx.totalSets} sets logged. The stack keeps growing.`,
+  },
+  {
+    word: 'Grinder',
+    test: (ctx) => ctx.totalSets >= 20 && (ctx.repsPerSet >= 12 || ctx.setsPerWorkout >= 15),
+    detail: (ctx) => `${ctx.totalSets} sets and ${ctx.totalReps} reps. The counter is tired.`,
+  },
+  {
+    word: 'Rookie',
     test: (ctx) => ctx.workoutCount >= 1 && ctx.workoutCount <= 2,
     detail: (ctx) =>
       `${ctx.workoutCount} ${ctx.workoutCount === 1 ? 'workout' : 'workouts'} logged. The bar is still deciding.`,
   },
   {
-    label: 'Set Collector',
-    test: (ctx) => ctx.totalSets >= 120,
-    detail: (ctx) => `${ctx.totalSets} sets logged. You never leave a set behind.`,
+    word: 'Goblin',
+    test: (ctx) => ctx.totalSets > 0,
+    detail: (ctx) => `${ctx.totalSets} sets logged. Chaos with a training plan.`,
   },
   {
-    label: 'Set Stacker',
-    test: (ctx) => ctx.totalSets >= 50,
-    detail: (ctx) => `${ctx.totalSets} sets logged. The stack keeps growing.`,
+    word: 'Royalty',
+    test: (ctx) => ctx.totalSets > 0,
+    detail: (ctx) => `${ctx.totalSets} sets and ${ctx.totalReps} reps. The log has a crown on it.`,
   },
   {
-    label: 'Rep Counter',
-    test: (ctx) => ctx.totalSets >= 20,
-    detail: (ctx) => `${ctx.totalSets} sets and ${ctx.totalReps} reps logged.`,
-  },
-  {
-    label: 'High-Rep Grinder',
-    test: (ctx) => ctx.totalSets > 0 && ctx.repsPerSet >= 12,
-    detail: (ctx) => `${formatNumber(ctx.repsPerSet, 1)} reps per set on average.`,
-  },
-  {
-    label: 'Low-Rep Heavy',
-    test: (ctx) => ctx.totalSets > 0 && ctx.repsPerSet > 0 && ctx.repsPerSet <= 6,
+    word: 'Legend',
+    test: (ctx) => ctx.totalSets > 0,
     detail: (ctx) =>
-      `${formatNumber(ctx.repsPerSet, 1)} reps per set on average. Short and heavy.`,
-  },
-  {
-    label: 'Session Grinder',
-    test: (ctx) => ctx.workoutCount > 0 && ctx.setsPerWorkout >= 15,
-    detail: (ctx) => `${formatNumber(ctx.setsPerWorkout, 1)} sets per workout on average.`,
-  },
-  {
-    label: 'Routine Builder',
-    test: (ctx) => ctx.workoutCount >= 5,
-    detail: (ctx) => `${ctx.workoutCount} workouts logged. The plan is simple: go again.`,
+      `${ctx.workoutCount} ${ctx.workoutCount === 1 ? 'workout' : 'workouts'} and ${formatNumber(ctx.totalWeightKg, 1)} kg moved. The log keeps receipts.`,
   },
 ];
 
-const BODYWEIGHT_TAGS = [
+const BODYWEIGHT_ENDINGS = [
   {
-    label: 'Bodyweight Grinder',
+    word: 'Ghost',
     detail: (ctx) => `${ctx.totalSets} sets and ${ctx.totalReps} reps. Zero kilograms added.`,
   },
   {
-    label: 'No Plates Needed',
-    detail: (ctx) => `Top set: bodyweight. Total load: ${ctx.totalSets} sets of you.`,
+    word: 'Ninja',
+    detail: () => 'No plates on the bar. Quiet, steady effort.',
   },
   {
-    label: 'Bar-Hanger',
-    detail: () => 'The bar and the floor are the whole gym.',
+    word: 'Bandit',
+    detail: (ctx) => `0 kg added. ${ctx.totalReps} reps of pure bodyweight.`,
   },
   {
-    label: 'Floor General',
-    detail: (ctx) => `${ctx.totalReps} reps logged without touching a plate.`,
+    word: 'Feather',
+    detail: () => 'Zero kilos on the log. Full effort on the floor.',
   },
   {
-    label: 'Zero-Kilo Menace',
-    detail: () => '0 kg on the bar. Full effort on the log.',
+    word: 'Goblin',
+    detail: (ctx) => `${ctx.totalSets} sets logged. No iron required.`,
+  },
+  {
+    word: 'Royalty',
+    detail: (ctx) => `${ctx.totalSets} sets and ${ctx.totalReps} reps. The floor is yours.`,
+  },
+  {
+    word: 'Legend',
+    detail: (ctx) => `${ctx.workoutCount} bodyweight workouts. The log keeps receipts.`,
   },
 ];
 
-const REST_TAGS = [
-  { label: 'Zero Sets Logged', detail: () => 'No workouts yet. The card is on standby.' },
-  { label: 'Recovery Mode', detail: () => 'Rest is part of the plan. Log a workout to build the card.' },
-  { label: 'Couch Maintainer', detail: () => 'The log is empty. The bar will wait.' },
-  { label: 'Starting Line', detail: () => 'One workout is all it takes to start the count.' },
+const REST_ENDINGS = [
+  { word: 'Goblin', detail: () => 'No sets logged yet. The card is on standby.' },
+  { word: 'Royalty', detail: () => 'Rest day earned. Log a workout to build the card.' },
+  { word: 'Legend', detail: () => 'The log is empty. The bar will wait.' },
+  { word: 'Champion', detail: () => 'Zero sets so far. One workout starts the count.' },
+  { word: 'Rookie', detail: () => 'No workouts yet. Every lifter starts here.' },
 ];
 
 function round(value, decimals) {
@@ -350,26 +341,39 @@ function getMilestoneBadge({ overall, topLiftKg }) {
   return 'BUILDING PHASE';
 }
 
-function getTitleTags(ctx) {
-  if (ctx.totalSets === 0) return REST_TAGS;
-
-  // Bodyweight-only logs use tags about reps and zero added load.
-  if (ctx.totalWeightKg === 0) return BODYWEIGHT_TAGS;
-
-  const tags = TITLE_TAGS.filter((tag) => tag.test(ctx));
-
-  // Sparse logs may only match one tag. Add a plain grounded fallback.
-  if (tags.length < 2) {
-    tags.push({
-      label: ctx.workoutCount >= 2 ? 'Log Keeper' : 'Log Starter',
-      detail: (c) => `${c.workoutCount} ${c.workoutCount === 1 ? 'workout' : 'workouts'} on the board.`,
-    });
-  }
-  return tags;
+function getTitleEndings(ctx) {
+  if (ctx.totalSets === 0) return REST_ENDINGS;
+  if (ctx.totalWeightKg === 0) return BODYWEIGHT_ENDINGS;
+  return TITLE_ENDINGS.filter((ending) => ending.test(ctx));
 }
 
-// Build a pool of three-part titles:
-//   top exercise · top muscle role · pattern tag
+function titleCaseWord(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+// Short exercise phrase with one or two words. Extra equipment words are dropped.
+function getExercisePhrase(name) {
+  const short = getExerciseLabel(name)
+    .replace(/[^A-Za-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const tokens = short ? short.split(' ') : [];
+  if (!tokens.length) return 'Rest Day';
+  const picked = tokens.length > 2 ? tokens.slice(-2) : tokens;
+  return picked.map(titleCaseWord).join(' ');
+}
+
+// Build one strict three-word title. No punctuation separates the words.
+function composeTitle(exercisePhrase, muscleWord, endingWord) {
+  const tokens = exercisePhrase.split(' ').filter(Boolean);
+  if (tokens.length >= 2) {
+    return `${tokens.slice(-2).join(' ')} ${endingWord}`;
+  }
+  return `${tokens[0]} ${muscleWord} ${endingWord}`;
+}
+
+// Build a pool of strict three-word titles:
+//   [exercise] [muscle] [habit] or [two-word exercise] [habit]
 function buildNicknamePool({ overall, topExercises, topMuscle }) {
   const overallRarity = getOverallRarity(overall);
   const hasSets = overall.totalSets > 0;
@@ -386,42 +390,40 @@ function buildNicknamePool({ overall, topExercises, topMuscle }) {
       overall.workoutCount > 0 ? overall.totalSets / overall.workoutCount : 0,
   };
 
-  const exercisePart = hasSets && top ? getExerciseLabel(top.name) : 'Rest Day';
+  const exerciseLabel = hasSets && top ? getExerciseLabel(top.name) : 'Rest Day';
+  const exercisePhrase = hasSets && top ? getExercisePhrase(top.name) : 'Rest Day';
+  const muscleWord = hasSets && topMuscle ? MUSCLE_TITLE_WORDS[topMuscle.key] || 'Iron' : 'Rest';
   const muscleLabel = hasSets && topMuscle ? topMuscle.label : 'Recovery';
   const muscleShare = hasSets && topMuscle ? Math.round(topMuscle.share * 100) : 0;
   const topSets = top ? top.sets : 0;
 
-  const tags = getTitleTags(ctx);
+  const endings = getTitleEndings(ctx);
   const seen = new Set();
   const pool = [];
 
-  let baseSentence;
+  let baseSentence = '';
   if (!hasSets) {
-    baseSentence = 'No sets logged yet. The card is in recovery mode.';
+    baseSentence = '';
   } else if (overall.totalWeightKg === 0) {
-    baseSentence = `${exercisePart} leads with ${topSets} ${topSets === 1 ? 'set' : 'sets'}. ${muscleLabel} takes ${muscleShare}% of your logged sets. No added weight.`;
+    baseSentence = `${exerciseLabel} leads with ${topSets} ${topSets === 1 ? 'set' : 'sets'}. ${muscleLabel} takes ${muscleShare}% of your logged sets. No added weight.`;
   } else {
-    baseSentence = `${exercisePart} leads with ${topSets} ${topSets === 1 ? 'set' : 'sets'}. ${muscleLabel} takes ${muscleShare}% of your logged sets.`;
+    baseSentence = `${exerciseLabel} leads with ${topSets} ${topSets === 1 ? 'set' : 'sets'}. ${muscleLabel} takes ${muscleShare}% of your logged sets.`;
   }
 
-  for (const tag of tags) {
-    const tagDetail = tag.detail(ctx);
-    for (const noun of MUSCLE_TITLE_NOUNS) {
-      const parts = {
-        exercise: exercisePart,
-        muscle: `${muscleLabel} ${noun}`,
-        tag: tag.label,
-      };
-      const title = `${parts.exercise} · ${parts.muscle} · ${parts.tag}`;
-      if (seen.has(title)) continue;
-      seen.add(title);
-      pool.push({
-        title,
-        subtitle: `${baseSentence} ${tagDetail}`,
-        rarity: overallRarity,
-        parts,
-      });
-    }
+  for (const ending of endings) {
+    const title = composeTitle(exercisePhrase, muscleWord, ending.word);
+    const words = title.split(' ').filter(Boolean);
+    // Strict rule: every title has exactly three words.
+    if (words.length !== 3 || seen.has(title)) continue;
+    seen.add(title);
+
+    const detail = ending.detail(ctx);
+    pool.push({
+      title,
+      subtitle: baseSentence ? `${baseSentence} ${detail}` : detail,
+      rarity: overallRarity,
+      words,
+    });
   }
 
   return pool;
@@ -442,7 +444,7 @@ function buildPersonality({ overall, topExercises, topMuscle }) {
     topExercise: top ? top.name : null,
     topExerciseSets: top ? top.sets : 0,
     topMuscle: topMuscle ? topMuscle.label : null,
-    titleParts: chosen.parts,
+    titleWords: chosen.words,
     pool,
   };
 }

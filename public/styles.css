@@ -1,22 +1,22 @@
 :root {
-  --bg: #0b0c0d;
-  --surface: #121416;
-  --surface-2: #181b1e;
-  --surface-3: #202428;
-  --border: #2a2f34;
-  --border-strong: #4b535a;
-  --text: #f4f2ec;
-  --muted: #aab0b5;
-  --dim: #7b838a;
-  --accent: #ff5c1a;
-  --accent-hover: #ff7a3f;
-  --accent-ink: #0b0c0d;
-  --accent-soft: rgba(255, 92, 26, 0.12);
+  --bg: #0a0b0d;
+  --surface: #101215;
+  --surface-2: #16191d;
+  --surface-3: #1d2126;
+  --border: #252a30;
+  --border-strong: #3a424a;
+  --text: #f2f0ea;
+  --muted: #a6acb1;
+  --dim: #737b82;
+  --accent: #ff6b2c;
+  --accent-hover: #ff824d;
+  --accent-ink: #0a0b0d;
+  --accent-soft: rgba(255, 107, 44, 0.12);
   --danger: #ff6b5c;
   --ok: #a8c66c;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Fira Code", Consolas,
-    "Liberation Mono", monospace;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
   --radius: 2px;
 }
 
@@ -36,7 +36,14 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 h1,
@@ -69,11 +76,12 @@ button {
   gap: 10px;
   color: var(--text);
   text-decoration: none;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  line-height: 1;
 }
 
 .brand-mark {
@@ -86,9 +94,9 @@ button {
 }
 
 .header-tag {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.16em;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   color: var(--dim);
   white-space: nowrap;
 }
@@ -116,10 +124,10 @@ button {
 .card-kicker,
 .metric-label,
 .detail-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-family: var(--font-sans);
+  font-size: 0.67rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -129,10 +137,13 @@ button {
 }
 
 .hero h1 {
-  font-size: clamp(2.4rem, 5.6vw, 4.2rem);
-  line-height: 0.96;
-  letter-spacing: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 8vw, 6.2rem);
+  line-height: 0.88;
+  letter-spacing: 0.005em;
   font-weight: 800;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .accent {
@@ -161,8 +172,8 @@ button {
   padding: 12px 22px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -205,7 +216,7 @@ button {
   flex-shrink: 0;
   min-height: 38px;
   padding: 8px 14px;
-  font-size: 0.7rem;
+  font-size: 0.88rem;
   background: var(--surface-2);
   border-color: var(--border-strong);
   color: var(--text);
@@ -338,8 +349,8 @@ button {
 }
 
 .card-source {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
@@ -359,10 +370,12 @@ button {
 
 .nickname {
   margin-top: 8px;
-  font-size: clamp(1.7rem, 3.8vw, 2.8rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(2.7rem, 5.6vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
   font-weight: 800;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
@@ -446,14 +459,14 @@ button {
 .tab {
   flex: 1 1 0;
   min-width: 0;
-  padding: 14px 12px;
+  padding: 13px 12px;
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
   cursor: pointer;
@@ -522,19 +535,19 @@ button {
 
 .equiv-name {
   grid-area: name;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .equiv-value {
   grid-area: value;
   font-family: var(--font-mono);
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  color: var(--accent);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
@@ -591,17 +604,20 @@ button {
 }
 
 .stat-row-title {
-  font-size: 0.96rem;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
 .stat-row-total {
   font-family: var(--font-mono);
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--text);
   white-space: nowrap;
 }
 
@@ -652,8 +668,11 @@ button {
 
 .empty-card h2 {
   margin-top: 8px;
-  font-size: 1.7rem;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
 .empty-copy {
@@ -679,10 +698,10 @@ button {
   background: transparent;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
   cursor: pointer;
@@ -877,9 +896,9 @@ button {
   padding: 8px 14px;
   background: transparent;
   border: 0;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1018,9 +1037,9 @@ button {
   }
 
   .tab {
-    padding: 14px 6px;
-    font-size: 0.68rem;
-    letter-spacing: 0.07em;
+    padding: 13px 6px;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
   }
 
   .equiv-grid {
@@ -1077,9 +1096,9 @@ button {
   }
 
   .tab {
-    padding: 13px 4px;
-    font-size: 0.62rem;
-    letter-spacing: 0.04em;
+    padding: 12px 4px;
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
   }
 
   .metric-main .metric-value {

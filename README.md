@@ -58,7 +58,7 @@ Login and token exchange run only on the server. The browser never receives the 
 
 ## What the app shows
 
-- **Gym Personality card**: rarity badge, milestone badge when earned, and a three-part title: top exercise · top muscle group · training pattern tag. The subtitle cites the real sets, muscle share, and pattern numbers. Reroll Title cycles through all real combinations before repeating.
+- **Gym Personality card**: rarity badge, milestone badge when earned, and a strict three-word title built from the top exercise, top muscle group, and a lighthearted training-habit word. The subtitle cites the real sets, muscle share, and habit numbers. Reroll Title cycles through all real titles before repeating.
 - **Overall tab**: weight comparisons with a "Show all" toggle.
 - **Monthly tab**: totals per month. Workouts with no valid start date show as `Unknown`.
 - **Per-Exercise tab**: All Time and This Month filters. "This Month" means the newest valid month in the loaded data. Expand a row for total volume, top weight, sets, reps, a month-by-month breakdown, and its comparers.
