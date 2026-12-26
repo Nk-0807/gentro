@@ -3,7 +3,7 @@
 Turn your Hevy workouts into two things:
 
 1. **What did you actually lift?** Your total weight in Honda Civics, golden retrievers, bananas, and more.
-2. **Gym Personality card.** A trading card title based on your real training traits, with a reroll button.
+2. **Gym Personality card.** A strict three-word title based on your real training traits, with a reroll button, a Criticize / Motivate quote toggle, and a 12-step muscle milestone ladder.
 
 ## Requirements
 
@@ -58,10 +58,14 @@ Login and token exchange run only on the server. The browser never receives the 
 
 ## What the app shows
 
-- **Gym Personality card**: rarity badge, milestone badge when earned, and a strict three-word title built from the top exercise, top muscle group, and a lighthearted training-habit word. The subtitle cites the real sets, muscle share, and habit numbers. Reroll Title cycles through all real titles before repeating.
+- **Gym Personality card**: rarity badge, milestone badge when earned, and a strict three-word title. The pool rotates across the top 2–4 exercises and top 2–4 muscle groups, with 90+ three-word titles, 90+ Criticize lines, and 90+ Motivate lines in a dry gym-friend voice tied to real sets and muscle share. Reroll Title updates the title and the active Criticize or Motivate line together, never repeating the same anchor word, title, or one-liner back-to-back.
+- **Criticize / Motivate toggle**: switch quote modes anytime without a reroll. Criticize roasts. Motivate stays grounded and plain.
+- **Period selector**: one shared Time frame selector lists All Time and each month as Month + Year (for example `December 2026`, `November 2026`). It controls the muscle ladder, the Monthly tab, and the Per-Exercise tab.
+- **Muscle milestone ladder**: choose a muscle and a period to see current step, next step, and progress. The 12 steps are Base 1 to Base 3, Iron 1 to Iron 3, Steel 1 to Steel 3, and Apex 1 to Apex 3 (Top 0.1%).
 - **Overall tab**: weight comparisons with a "Show all" toggle.
-- **Monthly tab**: totals per month. Workouts with no valid start date show as `Unknown`.
-- **Per-Exercise tab**: All Time and This Month filters. "This Month" means the newest valid month in the loaded data. Expand a row for total volume, top weight, sets, reps, a month-by-month breakdown, and its comparers.
+- **Monthly tab**: a period selector for All months or one Month + Year. All months shows each month with compact unit equivalents. One selected month shows its full totals and all unit equivalents. Workouts with no valid start date show as `Unknown dates`.
+- **Per-Exercise tab**: the shared period selector filters the list. Expand a row for total volume, top weight, sets, reps, a month-by-month breakdown with Month + Year labels, and its comparers.
+- **Look**: one monospace typeface (IBM Plex Mono), a warm paper and ink palette with vermilion and cobalt accents, flat high-contrast rules, zero emojis, and a responsive mobile and desktop layout.
 
 ## Project layout
 
@@ -72,7 +76,7 @@ src/hevyAuth.js       Hevy OAuth, session handling, stats route (server only)
 src/demoWorkouts.js   Fake sample workouts for Demo Mode
 public/index.html     Page structure
 public/app.js         Frontend rendering and interactions
-public/styles.css     Dark high-contrast styles
+public/styles.css     Print-zine mono styles
 ```
 
 ## Safety notes

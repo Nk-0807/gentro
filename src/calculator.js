@@ -119,71 +119,248 @@ const MUSCLE_LADDER = [
   { step: 'Apex 3', sets: 370, tag: 'Top 0.1%' },
 ];
 
-// 10-tier rank ladder. Time and weight move the rank up. Tiers 6-10 use a
-// bodyweight ratio when bodyweight is known, then fall back to top lift and
-// total volume thresholds. No emojis.
+// 10-tier rank ladder. Lower tiers weight showing up and consistency. Higher
+// tiers add strict gates for sets, compound work, progression, and strength.
+// Bodyweight unlocks a strength ratio. Without bodyweight, tiers 6-10 need a
+// heavy compound working weight plus progression, not total volume alone.
 const RANK_TIERS = [
   {
     tier: 1,
     name: 'Discord Mod',
     tag: '',
-    criteria: '0 workouts or 30+ days inactive',
+    criteria: '0-1 workout total; or under 0.25 workouts/week and 30+ days off',
   },
   {
     tier: 2,
     name: 'Rest Day Is A Workout',
     tag: '',
-    criteria: '1-2 workouts per month',
+    criteria: 'under 1 workout per week, or under the tier 3 gates',
   },
   {
     tier: 3,
     name: 'Annual Donation',
     tag: '',
-    criteria: 'About 1 workout per week, under 1 month',
+    criteria: '1+ workout/week, 1+ active month, 3+ sets, score 15+, active in last 6 months',
   },
   {
     tier: 4,
     name: 'Just Furniture',
     tag: '',
-    criteria: '2 workouts per week, 1-2 months, beginner weights',
+    criteria: '1.5+ workouts/week, 2+ active months, 15+ sets, score 30+, active in last 4 months',
   },
   {
     tier: 5,
     name: 'Getting There',
     tag: '',
-    criteria: '2-3 workouts per week, 2-3 month streak',
+    criteria: '2+ workouts/week, 3+ active months, 30+ sets, score 45+, active in last 60 days',
   },
   {
     tier: 6,
     name: 'Barbell Tourist',
     tag: 'Top 40%',
-    criteria: '3+ months plus 0.75x bodyweight compound lifts',
+    criteria: '3+ active months, 1.5+/week, 35+ sets, 15+ compound working sets, 0.75x BW compound (or 60 kg + progress), score 48+, last 45 days',
   },
   {
     tier: 7,
     name: 'Big Boy',
     tag: 'Top 25%',
-    criteria: '1.0x-1.25x bodyweight compound lifts',
+    criteria: '4+ active months, 1.75+/week, 60+ sets, 25+ compound working sets, 1.0x BW compound (or 80 kg) + 1 progressed lift, score 56+, last 35 days',
   },
   {
     tier: 8,
     name: 'Safety Hazard',
     tag: 'Top 10%',
-    criteria: '1.25x-1.5x bodyweight compound lifts',
+    criteria: '6+ active months, 2+/week, 90+ sets, 40+ compound working sets, 1.25x BW compound (or 100 kg) + 2 progressed lifts, score 66+, last 30 days',
   },
   {
     tier: 9,
     name: 'Beast',
     tag: 'Top 5%',
-    criteria: '1.5x-1.75x bodyweight compound lifts',
+    criteria: '9+ active months, 2.25+/week, 130+ sets, 60+ compound working sets, 1.5x BW compound (or 130 kg) + 2 progressed lifts, score 74+, last 21 days',
   },
   {
     tier: 10,
     name: 'Chief Lifting Officer',
     tag: 'Top 1%',
-    criteria: '2.0x+ bodyweight compound lifts or verified PRs',
+    criteria: '12+ active months, 2.5+/week, 180+ sets, 80+ compound working sets, 2.0x BW compound (or 170 kg) + 3 progressed lifts and 50% progression, score 82+, last 14 days',
   },
 ];
+
+// Gates for tiers 2-10. Weights shift from consistency in low tiers to strength
+// in the top tiers. Tier 1 is handled separately to keep it rare.
+const RANK_RULES = [
+  null,
+  null,
+  {
+    minMonths: 1,
+    minPerWeek: 0,
+    minSets: 0,
+    minCompoundSets: 0,
+    minScore: 0,
+    maxInactiveDays: Infinity,
+    minRatio: 0,
+    minCompoundKg: 0,
+    minProgressed: 0,
+    minProgressionRate: 0,
+    fallbackProgressed: 0,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 1,
+    minPerWeek: 1,
+    minSets: 3,
+    minCompoundSets: 0,
+    minScore: 15,
+    maxInactiveDays: 180,
+    minRatio: 0,
+    minCompoundKg: 0,
+    minProgressed: 0,
+    minProgressionRate: 0,
+    fallbackProgressed: 0,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 2,
+    minPerWeek: 1.5,
+    minSets: 15,
+    minCompoundSets: 0,
+    minScore: 30,
+    maxInactiveDays: 120,
+    minRatio: 0,
+    minCompoundKg: 0,
+    minProgressed: 0,
+    minProgressionRate: 0,
+    fallbackProgressed: 0,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 3,
+    minPerWeek: 2,
+    minSets: 30,
+    minCompoundSets: 0,
+    minScore: 45,
+    maxInactiveDays: 60,
+    minRatio: 0,
+    minCompoundKg: 0,
+    minProgressed: 0,
+    minProgressionRate: 0,
+    fallbackProgressed: 0,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 3,
+    minPerWeek: 1.5,
+    minSets: 35,
+    minCompoundSets: 15,
+    minScore: 48,
+    maxInactiveDays: 45,
+    minRatio: 0.75,
+    minCompoundKg: 60,
+    minProgressed: 0,
+    minProgressionRate: 0,
+    fallbackProgressed: 1,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 4,
+    minPerWeek: 1.75,
+    minSets: 60,
+    minCompoundSets: 25,
+    minScore: 56,
+    maxInactiveDays: 35,
+    minRatio: 1.0,
+    minCompoundKg: 80,
+    minProgressed: 1,
+    minProgressionRate: 0,
+    fallbackProgressed: 1,
+    fallbackRate: 0,
+  },
+  {
+    minMonths: 6,
+    minPerWeek: 2,
+    minSets: 90,
+    minCompoundSets: 40,
+    minScore: 66,
+    maxInactiveDays: 30,
+    minRatio: 1.25,
+    minCompoundKg: 100,
+    minProgressed: 2,
+    minProgressionRate: 0.25,
+    fallbackProgressed: 2,
+    fallbackRate: 0.25,
+  },
+  {
+    minMonths: 9,
+    minPerWeek: 2.25,
+    minSets: 130,
+    minCompoundSets: 60,
+    minScore: 74,
+    maxInactiveDays: 21,
+    minRatio: 1.5,
+    minCompoundKg: 130,
+    minProgressed: 2,
+    minProgressionRate: 0.35,
+    fallbackProgressed: 2,
+    fallbackRate: 0.35,
+  },
+  {
+    minMonths: 12,
+    minPerWeek: 2.5,
+    minSets: 180,
+    minCompoundSets: 80,
+    minScore: 82,
+    maxInactiveDays: 14,
+    minRatio: 2.0,
+    minCompoundKg: 170,
+    minProgressed: 3,
+    minProgressionRate: 0.5,
+    fallbackProgressed: 3,
+    fallbackRate: 0.5,
+  },
+];
+
+// Weights move from showing up in low tiers to strength in top tiers.
+function getRankBandWeights(tier) {
+  if (tier <= 5) return { consistency: 0.65, volume: 0.25, strength: 0.1 };
+  if (tier <= 7) return { consistency: 0.4, volume: 0.25, strength: 0.35 };
+  return { consistency: 0.25, volume: 0.2, strength: 0.55 };
+}
+
+function clampScore(value) {
+  return Math.max(0, Math.min(100, value));
+}
+
+function percentScore(value, target) {
+  return target > 0 ? clampScore((value / target) * 100) : 0;
+}
+
+// Count lifts where the newest month improved on the oldest month's top weight
+// or total volume. A verified PR also counts as one progressed lift.
+function getProgressionStats(perExercise) {
+  let eligible = 0;
+  let progressed = 0;
+
+  for (const item of perExercise || []) {
+    const sessions = (item.sessions || [])
+      .filter((session) => session.month !== 'Unknown' && session.totalSets > 0)
+      .slice()
+      .sort((a, b) => compareMonthsDesc(a.month, b.month));
+    if (sessions.length < 2) continue;
+    eligible += 1;
+
+    const newest = sessions[0];
+    const oldest = sessions[sessions.length - 1];
+    const topGrew =
+      newest.topWeightKg > oldest.topWeightKg &&
+      (newest.topWeightKg - oldest.topWeightKg) / Math.max(oldest.topWeightKg, 1) >= 0.02;
+    const volumeGrew =
+      newest.totalWeightKg > oldest.totalWeightKg &&
+      (newest.totalWeightKg - oldest.totalWeightKg) / Math.max(oldest.totalWeightKg, 1) >= 0.05;
+    if (topGrew || volumeGrew || item.verifiedPr) progressed += 1;
+  }
+
+  return { eligible, progressed, rate: eligible > 0 ? progressed / eligible : 0 };
+}
 
 // Lifts that count for the bodyweight strength ratio.
 const COMPOUND_PATTERN =
@@ -635,63 +812,200 @@ function getOverallRarity({ workoutCount, totalWeightKg, totalSets }) {
   return 'COMMON';
 }
 
-// Match each user to one of the 10 tiers. Bodyweight unlocks the strength
-// ratio. Without bodyweight, top lift and total volume are the fallback.
+// Match each user to one of the 10 tiers with a deterministic score and strict
+// gates. Lower tiers favor showing up. Top tiers require strength, volume,
+// compound work, progression, recent activity, and sustained history.
 function getRank(options) {
   const workoutCount = Math.max(0, Number(options.workoutCount) || 0);
   const inactiveDays = Math.max(0, Number(options.inactiveDays) || 0);
   const monthsActive = Math.max(0, Number(options.monthsActive) || 0);
+  const spanDays = Math.max(0, Number(options.spanDays) || 0);
   const workoutsPerWeek = Math.max(0, Number(options.workoutsPerWeek) || 0);
   const workoutsPerMonth = Math.max(0, Number(options.workoutsPerMonth) || 0);
   const topLiftKg = Math.max(0, Number(options.topLiftKg) || 0);
   const totalVolumeKg = Math.max(0, Number(options.totalVolumeKg) || 0);
+  const totalSets = Math.max(0, Number(options.totalSets) || 0);
+  const workingSets = Math.max(0, Number(options.workingSets) || 0);
+  const compoundWorkingSets = Math.max(0, Number(options.compoundWorkingSets) || 0);
+  const progression = options.progression || { eligible: 0, progressed: 0, rate: 0 };
+  const progressionEligible = Math.max(0, Number(progression.eligible) || 0);
+  const progressed = Math.max(0, Number(progression.progressed) || 0);
+  const progressionRate = progressionEligible > 0 ? progressed / progressionEligible : 0;
   const bodyweightKg = Number(options.bodyweightKg);
   const hasBodyweight = Number.isFinite(bodyweightKg) && bodyweightKg > 0;
   const verifiedPr = Boolean(options.verifiedPr);
 
-  function pick(tier, basis) {
-    return { ...RANK_TIERS[tier - 1], basis };
+  function pick(tier, basis, score) {
+    return { ...RANK_TIERS[tier - 1], basis, ...(score ? { score } : {}) };
   }
 
-  if (workoutCount === 0) return pick(1, 'inactive');
-  if (inactiveDays >= 30) return pick(1, 'inactive');
-  if (verifiedPr) return pick(10, 'verified PR');
+  // Discord Mod stays rare: zero workouts, one workout total, or minimal
+  // logging with a long gap. A short break alone does not drop a strong lifter here.
+  if (workoutCount === 0) return pick(1, 'no workouts logged');
+  if (workoutCount <= 1) return pick(1, 'near-zero logging: 1 workout total');
+  if (workoutsPerWeek < 0.25 && inactiveDays >= 30) {
+    return pick(1, 'minimal logging with a long gap');
+  }
 
-  // Tiers 6-10 need 3+ months of history plus strength.
-  if (monthsActive >= 3) {
+  const spanMonths = Math.max(1, spanDays / 30.44);
+  const timeScore = percentScore(monthsActive, 12);
+  const frequencyScore = percentScore(workoutsPerWeek, 3);
+  const sustainedScore = clampScore((monthsActive / spanMonths) * 100);
+  const recentScore =
+    inactiveDays <= 14 ? 100 : inactiveDays <= 30 ? 80 : inactiveDays <= 60 ? 50 : inactiveDays <= 90 ? 20 : 0;
+  const consistency = clampScore(
+    0.35 * timeScore + 0.25 * frequencyScore + 0.25 * sustainedScore + 0.15 * recentScore
+  );
+
+  const setsScore = percentScore(totalSets, 240);
+  const volumeLoadScore = percentScore(totalVolumeKg, 60000);
+  const workingScore = percentScore(workingSets, 180);
+  const volume = clampScore(0.45 * setsScore + 0.35 * volumeLoadScore + 0.2 * workingScore);
+
+  const ratio = hasBodyweight ? topLiftKg / bodyweightKg : 0;
+  const ratioScore = hasBodyweight ? percentScore(ratio, 2.0) : 0;
+  const compoundScore = percentScore(topLiftKg, 170);
+  const progressionScore = clampScore(
+    50 * Math.min(1, progressed / 3) + 50 * progressionRate + (verifiedPr ? 5 : 0)
+  );
+  const strength = clampScore(
+    hasBodyweight
+      ? 0.75 * ratioScore + 0.15 * compoundScore + 0.1 * progressionScore
+      : 0.7 * compoundScore + 0.3 * progressionScore
+  );
+
+  const scores = {
+    consistency: round(consistency, 1),
+    volume: round(volume, 1),
+    strength: round(strength, 1),
+  };
+
+  function scoreFor(tier) {
+    const weights = getRankBandWeights(tier);
+    return {
+      weights,
+      index: round(
+        weights.consistency * consistency + weights.volume * volume + weights.strength * strength,
+        1
+      ),
+    };
+  }
+
+  function buildBasis(tier, scoreInfo) {
+    const parts = [
+      `score ${scoreInfo.index}/100 (consistency ${scores.consistency}, volume ${scores.volume}, strength ${scores.strength})`,
+      `${monthsActive} active ${monthsActive === 1 ? 'month' : 'months'}`,
+      `${workoutCount} ${workoutCount === 1 ? 'workout' : 'workouts'}`,
+      `${totalSets} sets`,
+      `${compoundWorkingSets} compound working sets`,
+    ];
     if (hasBodyweight) {
-      const ratio = topLiftKg / bodyweightKg;
-      if (ratio >= 2.0) return pick(10, 'bodyweight ratio');
-      if (ratio >= 1.5) return pick(9, 'bodyweight ratio');
-      if (ratio >= 1.25) return pick(8, 'bodyweight ratio');
-      if (ratio >= 1.0) return pick(7, 'bodyweight ratio');
-      if (ratio >= 0.75) return pick(6, 'bodyweight ratio');
+      parts.push(
+        `${formatNumber(ratio, 2)}x BW compound (${formatNumber(topLiftKg, 1)} kg / ${formatNumber(bodyweightKg, 1)} kg)`
+      );
     } else {
-      if (topLiftKg >= 160 || totalVolumeKg >= 80000) return pick(10, 'weight fallback');
-      if (topLiftKg >= 125 || totalVolumeKg >= 50000) return pick(9, 'weight fallback');
-      if (topLiftKg >= 100 || totalVolumeKg >= 30000) return pick(8, 'weight fallback');
-      if (topLiftKg >= 80 || totalVolumeKg >= 18000) return pick(7, 'weight fallback');
-      if (topLiftKg >= 60 || totalVolumeKg >= 8000) return pick(6, 'weight fallback');
+      parts.push(`${formatNumber(topLiftKg, 1)} kg compound (no bodyweight)`);
     }
+    if (progressionEligible > 0) {
+      parts.push(`${progressed}/${progressionEligible} lifts progressed`);
+    } else {
+      parts.push('no repeat-session progression yet');
+    }
+    parts.push(`last workout ${inactiveDays}d ago`);
+    return parts.join(' · ');
   }
 
-  if (monthsActive >= 2 && workoutsPerWeek >= 2) return pick(5, 'time');
-  if (workoutsPerWeek >= 2) return pick(4, 'time');
-  if (workoutsPerWeek >= 1) return pick(3, 'time');
-  if (workoutsPerMonth >= 1) return pick(2, 'time');
-  return pick(2, 'time');
+  for (let tier = 10; tier >= 2; tier -= 1) {
+    const rule = RANK_RULES[tier];
+    if (!rule) continue;
+    if (monthsActive < rule.minMonths) continue;
+    if (workoutsPerWeek < rule.minPerWeek) continue;
+    if (totalSets < rule.minSets) continue;
+    if (compoundWorkingSets < rule.minCompoundSets) continue;
+    if (inactiveDays > rule.maxInactiveDays) continue;
+    if (progressed < rule.minProgressed || progressionRate < rule.minProgressionRate) continue;
+
+    const scoreInfo = scoreFor(tier);
+    if (scoreInfo.index < rule.minScore) continue;
+
+    if (rule.minRatio > 0) {
+      if (hasBodyweight) {
+        if (ratio < rule.minRatio) continue;
+      } else {
+        const fallbackPass =
+          topLiftKg >= rule.minCompoundKg &&
+          progressed >= rule.fallbackProgressed &&
+          progressionRate >= rule.fallbackRate;
+        if (!fallbackPass) continue;
+      }
+    }
+
+    return pick(tier, buildBasis(tier, scoreInfo), {
+      index: scoreInfo.index,
+      ...scores,
+      weights: scoreInfo.weights,
+    });
+  }
+
+  const fallbackScore = scoreFor(2);
+  return pick(2, buildBasis(2, fallbackScore), {
+    index: fallbackScore.index,
+    ...scores,
+    weights: fallbackScore.weights,
+  });
+}
+
+function monthIndex(monthKey) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ''));
+  if (!match) return null;
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) return null;
+  return Number(match[1]) * 12 + (month - 1);
+}
+
+// Per-exercise Base 1-3 tier. Uses only that exercise's own sets, reps,
+// weight, and volume. The 10-tier ladder is for the overall rank only.
+function getExerciseBaseTier(item) {
+  const sets = Math.max(0, Number(item && item.totalSets) || 0);
+  const reps = Math.max(0, Number(item && item.totalReps) || 0);
+  const volume = Math.max(0, Number(item && item.totalWeightKg) || 0);
+  const top = Math.max(0, Number(item && item.topWeightKg) || 0);
+
+  if (
+    sets >= 16 &&
+    reps >= 100 &&
+    (volume >= 8000 || top >= 60 || (volume === 0 && reps >= 180))
+  ) {
+    return { tier: 3, name: 'Base 3' };
+  }
+  if (
+    sets >= 8 &&
+    reps >= 40 &&
+    (volume >= 2500 || top >= 30 || (volume === 0 && reps >= 60))
+  ) {
+    return { tier: 2, name: 'Base 2' };
+  }
+  return { tier: 1, name: 'Base 1' };
 }
 
 function areAdjacentMonths(a, b) {
-  const left = /^(\d{4})-(\d{2})$/.exec(String(a || ''));
-  const right = /^(\d{4})-(\d{2})$/.exec(String(b || ''));
-  if (!left || !right) return false;
-  const leftIndex = Number(left[1]) * 12 + Number(left[2]);
-  const rightIndex = Number(right[1]) * 12 + Number(right[2]);
+  const leftIndex = monthIndex(a);
+  const rightIndex = monthIndex(b);
+  if (leftIndex === null || rightIndex === null) return false;
   return rightIndex - leftIndex === 1;
 }
 
-// Find real workout patterns that can drive targeted quotes.
+const MAIN_MUSCLE_GROUPS = [
+  { key: 'legs', day: 'Leg', label: 'Legs', keys: ['quads', 'hamstrings', 'glutes', 'calves'] },
+  { key: 'back', day: 'Back', label: 'Back', keys: ['back'] },
+  { key: 'chest', day: 'Chest', label: 'Chest', keys: ['chest'] },
+  { key: 'shoulders', day: 'Shoulder', label: 'Shoulders', keys: ['shoulders'] },
+  { key: 'arms', day: 'Arm', label: 'Arms', keys: ['biceps', 'triceps'] },
+  { key: 'core', day: 'Core', label: 'Core', keys: ['core'] },
+];
+
+// Find real workout patterns that drive targeted quotes. Each bucket uses
+// actual logged numbers. Progress in reps, weight, or volume blocks a stall.
 function detectInsights({
   overall,
   topExercises,
@@ -699,11 +1013,17 @@ function detectInsights({
   inactiveDays,
   pushSets,
   legSets,
+  backSets,
+  latestMonth,
+  setsByMuscle,
   verifiedPr,
 }) {
   const insights = {
-    stall: [],
+    neverHit: [],
+    onOff: [],
+    recentRegular: [],
     rising: [],
+    stall: [],
     gap: null,
     imbalance: null,
     lowVolume: null,
@@ -714,56 +1034,158 @@ function detectInsights({
   const topItems = (topExercises || [])
     .map((item) => byName.get(String(item.name || '').toLowerCase()))
     .filter(Boolean);
+  const muscleTotals = setsByMuscle || {};
+  const latestIdx = monthIndex(latestMonth);
+
+  // Never hit yet: a main muscle group with 0 logged sets.
+  if (overall.totalSets > 0) {
+    for (const group of MAIN_MUSCLE_GROUPS) {
+      const groupSets = group.keys.reduce((sum, key) => sum + (muscleTotals[key] || 0), 0);
+      if (groupSets === 0) {
+        insights.neverHit.push({ key: group.key, day: group.day, label: group.label });
+      }
+    }
+  }
 
   for (const item of topItems) {
+    const exercise = getExerciseLabel(item.name);
     const sessions = (item.sessions || [])
       .filter((session) => session.month !== 'Unknown')
       .slice()
       .sort((a, b) => a.month.localeCompare(b.month));
     if (sessions.length < 2) continue;
 
-    // Stall: same top weight or same top reps across 2+ adjacent months.
-    let bestRun = null;
-    for (let i = 0; i < sessions.length; i += 1) {
-      const run = [sessions[i]];
-      for (let j = i + 1; j < sessions.length; j += 1) {
-        const prev = run[run.length - 1];
-        const next = sessions[j];
-        if (!areAdjacentMonths(prev.month, next.month)) break;
-        const sameWeight = prev.topWeightKg > 0 && prev.topWeightKg === next.topWeightKg;
-        const sameReps = prev.topReps > 0 && prev.topReps === next.topReps;
-        if (!sameWeight && !sameReps) break;
-        run.push(next);
-      }
-      if (run.length >= 2 && (!bestRun || run.length > bestRun.length)) bestRun = run;
-    }
-    if (bestRun) {
-      const last = bestRun[bestRun.length - 1];
-      insights.stall.push({
-        exercise: getExerciseLabel(item.name),
-        reps: last.topReps || last.topWeightKg || 0,
-        months: bestRun.length,
-        topWeightKg: last.topWeightKg,
+    const firstIdx = monthIndex(sessions[0].month);
+    const lastIdx = monthIndex(sessions[sessions.length - 1].month);
+    const hasGap =
+      firstIdx !== null && lastIdx !== null && lastIdx - firstIdx + 1 > sessions.length;
+    const hasMonthJump = sessions.some((session, index) => {
+      if (index === 0) return false;
+      const prevIdx = monthIndex(sessions[index - 1].month);
+      const nextIdx = monthIndex(session.month);
+      return prevIdx !== null && nextIdx !== null && nextIdx - prevIdx > 1;
+    });
+
+    if (hasGap || hasMonthJump) {
+      insights.onOff.push({
+        exercise,
+        months: sessions.length,
+        span: firstIdx !== null && lastIdx !== null ? lastIdx - firstIdx + 1 : sessions.length,
       });
     }
 
-    // Rising top weight: the latest month beat the best earlier month.
+    // Recently started hitting regularly: no gaps, all sessions in the last two months.
+    if (!hasGap && !hasMonthJump && latestIdx !== null) {
+      const allRecent = sessions.every((session) => {
+        const idx = monthIndex(session.month);
+        return idx !== null && idx >= latestIdx - 1 && idx <= latestIdx;
+      });
+      const workoutCount = sessions.reduce(
+        (sum, session) => sum + (session.workoutCount || 0),
+        0
+      );
+      if (allRecent && workoutCount >= 2) {
+        insights.recentRegular.push({ exercise, months: sessions.length, workoutCount });
+      }
+    }
+
     const latest = sessions[sessions.length - 1];
-    const previousBest = sessions
-      .slice(0, -1)
-      .reduce((max, session) => Math.max(max, session.topWeightKg || 0), 0);
-    if (latest.topWeightKg > 0 && latest.topWeightKg > previousBest) {
-      insights.rising.push({
-        exercise: getExerciseLabel(item.name),
-        topWeightKg: latest.topWeightKg,
-        previousBestKg: previousBest,
+    const earlier = sessions.slice(0, -1);
+    let risingThisExercise = false;
+
+    // Actively progressing: more weight, more reps at the same weight, or more volume.
+    if (earlier.length) {
+      const previousBestKg = earlier.reduce(
+        (max, session) => Math.max(max, session.topWeightKg || 0),
+        0
+      );
+      const previousBestVolume = earlier.reduce(
+        (max, session) => Math.max(max, session.totalWeightKg || 0),
+        0
+      );
+      const sameWeightEarlier = earlier.filter(
+        (session) => session.topWeightKg === latest.topWeightKg
+      );
+      const previousTopReps = sameWeightEarlier.reduce(
+        (max, session) => Math.max(max, session.topReps || 0),
+        0
+      );
+
+      if (latest.topWeightKg > previousBestKg) {
+        risingThisExercise = true;
+        insights.rising.push({
+          exercise,
+          type: 'weight',
+          topWeightKg: latest.topWeightKg,
+          previousBestKg,
+          topReps: latest.topReps,
+          previousTopReps,
+        });
+      } else if (sameWeightEarlier.length && latest.topReps > previousTopReps) {
+        risingThisExercise = true;
+        insights.rising.push({
+          exercise,
+          type: 'reps',
+          topWeightKg: latest.topWeightKg,
+          previousBestKg,
+          topReps: latest.topReps,
+          previousTopReps,
+        });
+      } else if (
+        latest.totalWeightKg > previousBestVolume &&
+        latest.topWeightKg >= previousBestKg &&
+        latest.topReps >= previousTopReps
+      ) {
+        risingThisExercise = true;
+        insights.rising.push({
+          exercise,
+          type: 'volume',
+          topWeightKg: latest.topWeightKg,
+          previousBestKg,
+          topReps: latest.topReps,
+          previousTopReps,
+          totalWeightKg: latest.totalWeightKg,
+          previousBestVolume,
+        });
+      }
+    }
+
+    // Genuine stall: same top weight, no more reps, and no more volume for 2+ months.
+    let bestRun = null;
+    let run = [sessions[0]];
+    for (let i = 1; i < sessions.length; i += 1) {
+      const prev = sessions[i - 1];
+      const current = sessions[i];
+      if (!areAdjacentMonths(prev.month, current.month)) {
+        run = [current];
+        continue;
+      }
+      const sameWeight = current.topWeightKg === prev.topWeightKg;
+      const repsNotUp = current.topReps <= prev.topReps;
+      const volumeNotUp = current.totalWeightKg <= prev.totalWeightKg;
+      if (sameWeight && repsNotUp && volumeNotUp) {
+        run.push(current);
+      } else {
+        run = [current];
+      }
+      if (run.length >= 2 && (!bestRun || run.length > bestRun.length)) {
+        bestRun = run.slice();
+      }
+    }
+    if (bestRun && !risingThisExercise) {
+      const last = bestRun[bestRun.length - 1];
+      insights.stall.push({
+        exercise,
+        reps: last.topReps || 0,
+        months: bestRun.length,
+        topWeightKg: last.topWeightKg,
       });
     }
   }
 
   if (inactiveDays >= 7) insights.gap = { days: inactiveDays };
   if (pushSets >= 6 && pushSets >= legSets * 1.5) {
-    insights.imbalance = { pushSets, legSets };
+    insights.imbalance = { pushSets, legSets, backSets };
   }
   const setsPerWorkout =
     overall.workoutCount > 0 ? overall.totalSets / overall.workoutCount : 0;
@@ -772,8 +1194,11 @@ function detectInsights({
   }
 
   insights.hasAny = Boolean(
-    insights.stall.length ||
+    insights.neverHit.length ||
+      insights.onOff.length ||
+      insights.recentRegular.length ||
       insights.rising.length ||
+      insights.stall.length ||
       insights.gap ||
       insights.imbalance ||
       insights.lowVolume ||
@@ -828,6 +1253,22 @@ function getTitleWords(title) {
   return clean.split(/\s+/).filter(Boolean);
 }
 
+// Stable hash for deterministic joke picks from actual workout metrics.
+function hashString(value) {
+  let hash = 2166136261;
+  const text = String(value || '');
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function pickSeeded(list, seed) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return list[hashString(seed) % list.length];
+}
+
 // Build a pool of strict three-word titles from the top 2-4 exercises and
 // top 2-4 muscle groups. Each item carries its own Criticize and Motivate line.
 function buildNicknamePool({ overall, topExercises, topMuscles, topMuscle, insights }) {
@@ -876,16 +1317,21 @@ function buildNicknamePool({ overall, topExercises, topMuscles, topMuscle, insig
     const seenSet = isData ? dataSeen : seen;
     const key = title.toLowerCase();
     if (seenSet.has(key)) return;
-    seenSet.add(key);
     const criticizeLine = cleanLine(criticize);
     const motivateLine = cleanLine(motivate);
+    if (!criticizeLine && !motivateLine) return;
+    seenSet.add(key);
     if (!groupMap.has(anchorKey)) groupMap.set(anchorKey, []);
+    const modes = [];
+    if (criticizeLine) modes.push('criticize');
+    if (motivateLine) modes.push('motivate');
     groupMap.get(anchorKey).push({
       title,
       criticize: criticizeLine,
       motivate: motivateLine,
+      modes,
       // Kept for older code that reads subtitle or tagline.
-      subtitle: criticizeLine,
+      subtitle: criticizeLine || motivateLine,
       rarity: overallRarity,
       dataDriven: isData,
       words,
@@ -936,8 +1382,10 @@ function buildNicknamePool({ overall, topExercises, topMuscles, topMuscle, insig
     return collectPool(anchorGroups);
   }
 
-  // Real-data quotes come first. When a pattern triggers, the card uses these
-  // targeted quotes and does not fall back to the general pool.
+  // Real-data quotes come first. Each bucket uses a deterministic data-to-joke
+  // pick: the observation comes from the log, and the punchline is selected from
+  // a small list by a hash of the actual numbers. Criticize items exist only for
+  // real gaps or fallacies. Positive progress is Motivate-only.
   if (insights && insights.hasAny) {
     const topExercise = exercises[0] || null;
     const topExerciseLabel = topExercise ? getExerciseLabel(topExercise.name) : '';
@@ -946,61 +1394,316 @@ function buildNicknamePool({ overall, topExercises, topMuscles, topMuscle, insig
     const topAnchorWord = topExercisePhrase
       ? topExercisePhrase.split(' ')[0].toLowerCase()
       : 'bench';
+    let hasCriticizeData = false;
 
+    // Never hit yet: a main muscle group with 0 sets.
+    for (const miss of (insights.neverHit || []).slice(0, 3)) {
+      const seed = `neverHit|${miss.key}|${overall.totalSets}|${topExerciseLabel}`;
+      const jokes = [
+        {
+          ending: 'Ghost',
+          criticize: `0 sets for ${miss.label} so far. ${miss.label} has filed a missing person report.`,
+          motivate: `0 sets for ${miss.label}. One exercise and two sets this week ends the silence.`,
+        },
+        {
+          ending: 'Vacancy',
+          criticize: `0 sets for ${miss.label} in the whole log. The ${miss.label.toLowerCase()} slot is still waiting for a tenant.`,
+          motivate: `The ${miss.label.toLowerCase()} slot is empty. Book one exercise and two sets this week.`,
+        },
+        {
+          ending: 'Inbox',
+          criticize: `0 sets for ${miss.label}. The ${miss.label.toLowerCase()} workout is still sitting unread in your inbox.`,
+          motivate: `Open the ${miss.label.toLowerCase()} workout. One exercise and two sets is enough to start.`,
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
+      addDataTitle(
+        `${miss.day} Day ${joke.ending}`,
+        joke.criticize,
+        joke.motivate,
+        `muscle:${miss.key}`,
+        miss.day.toLowerCase()
+      );
+    }
+
+    // Hit on-and-off: gaps between logged months for the same exercise.
+    for (const item of (insights.onOff || []).slice(0, 3)) {
+      const phrase = getExercisePhrase(item.exercise);
+      const seed = `onOff|${item.exercise}|${item.months}|${item.span}|${overall.workoutCount}`;
+      const jokes = [
+        {
+          ending: 'Cameo',
+          criticize: `${item.exercise} appears in ${item.months} months with gaps between. The bar cannot tell if you are dating or just passing through.`,
+          motivate: `Two fixed days for ${item.exercise} would turn the cameo into a real habit.`,
+        },
+        {
+          ending: 'Sightseer',
+          criticize: `${item.exercise} shows up in ${item.months} months and vanishes in between. The bar has started charging tourist rates.`,
+          motivate: `Give ${item.exercise} a fixed weekly slot and the bar will stop asking for a passport.`,
+        },
+        {
+          ending: 'Rotation',
+          criticize: `${item.exercise} rotates in and out of ${item.months} months. The bar would like a fixed weekly appointment.`,
+          motivate: `Put ${item.exercise} on the same two days each week and keep the appointment.`,
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
+      addDataTitle(
+        composeTitle(phrase, 'Gym', joke.ending),
+        joke.criticize,
+        joke.motivate,
+        `exercise:${item.exercise.toLowerCase()}`,
+        phrase.split(' ')[0].toLowerCase()
+      );
+    }
+
+    // Recently started hitting regularly: positive habit, Motivate-only.
+    for (const item of (insights.recentRegular || []).slice(0, 3)) {
+      const phrase = getExercisePhrase(item.exercise);
+      const seed = `recent|${item.exercise}|${item.months}|${item.workoutCount}|${overall.workoutCount}`;
+      const jokes = [
+        {
+          ending: 'Honeymoon',
+          motivate: `${item.exercise} logged ${item.workoutCount} workouts over ${item.months} months. The honeymoon phase is still in beta, so keep the streak.`,
+        },
+        {
+          ending: 'Streak',
+          motivate: `${item.months} months of ${item.exercise} in a row with ${item.workoutCount} workouts. Keep the streak and add one rep when it feels easy.`,
+        },
+        {
+          ending: 'Rhythm',
+          motivate: `${item.exercise} has ${item.months} clean months in a row and ${item.workoutCount} workouts. That is a rhythm. Protect it.`,
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      addDataTitle(
+        composeTitle(phrase, 'Gym', joke.ending),
+        '',
+        joke.motivate,
+        `exercise:${item.exercise.toLowerCase()}`,
+        phrase.split(' ')[0].toLowerCase()
+      );
+    }
+
+    // Genuinely stalled: same weight, reps, and volume for 2+ months.
     for (const stall of (insights.stall || []).slice(0, 3)) {
       const phrase = getExercisePhrase(stall.exercise);
+      const topLabel =
+        stall.topWeightKg > 0
+          ? `${formatNumber(stall.topWeightKg, 1)} kg for ${stall.reps} reps`
+          : `${stall.reps} reps`;
+      const seed = `stall|${stall.exercise}|${stall.topWeightKg}|${stall.reps}|${stall.months}`;
+      const jokes = [
+        {
+          ending: 'Rerun',
+          criticize: `Same ${topLabel} on ${stall.exercise}, ${stall.months} months in a row. The bar has seen this rerun before.`,
+          motivate: `${stall.months} months locked on ${stall.exercise}. Add one rep or a small plate to break the rerun.`,
+        },
+        {
+          ending: 'Wall',
+          criticize: `Same ${topLabel} on ${stall.exercise} for ${stall.months} months. The wall is not moving, and neither are the plates.`,
+          motivate: `${stall.months} months on the same ${stall.exercise} numbers. Change one thing this week: one rep or a small plate.`,
+        },
+        {
+          ending: 'Loop',
+          criticize: `Same ${topLabel} on ${stall.exercise} for ${stall.months} months. The log has entered a loop.`,
+          motivate: `${stall.months} months in the same ${stall.exercise} loop. Break it with one extra rep.`,
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
       addDataTitle(
-        composeTitle(phrase, 'Gym', 'Plateau'),
-        `Same ${stall.reps} reps for ${stall.months} months on ${stall.exercise}. This ain't failure, buddy.`,
-        `${stall.months} months locked on ${stall.exercise}. Time to add one more rep and break the wall.`,
+        composeTitle(phrase, 'Gym', joke.ending),
+        joke.criticize,
+        joke.motivate,
         `exercise:${stall.exercise.toLowerCase()}`,
         phrase.split(' ')[0].toLowerCase()
       );
     }
 
     if (insights.gap && topExercise) {
+      const seed = `gap|${insights.gap.days}|${topExerciseLabel}|${overall.workoutCount}`;
+      const jokes = [
+        {
+          ending: 'MIA',
+          criticize: `${insights.gap.days} days since your last session. The rack has started charging rent.`,
+          motivate: 'Break is over. Get back under the bar and knock out session one.',
+        },
+        {
+          ending: 'Dust',
+          criticize: `${insights.gap.days} days since your last session. The bar has a light layer of dust and a strong opinion.`,
+          motivate: 'Dust off the bar. One short session is enough to restart the habit.',
+        },
+        {
+          ending: 'Notice',
+          criticize: `${insights.gap.days} days since your last session. The gym has sent a wellness check.`,
+          motivate: 'Answer the check-in with one short session this week.',
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
       addDataTitle(
-        composeTitle(topExercisePhrase, 'Gym', 'Hiatus'),
-        `${insights.gap.days} days since your last session. Rest day is a workout now, huh?`,
-        'Break is over. Get back under the bar and knock out session one.',
+        composeTitle(topExercisePhrase, 'Gym', joke.ending),
+        joke.criticize,
+        joke.motivate,
         topAnchorKey,
         topAnchorWord
       );
     }
 
+    // Honest imbalance: uses exact push and leg set counts, and mentions back
+    // only when back sets are also low.
     if (insights.imbalance) {
-      const pushMuscle =
-        muscles.find((muscle) => muscle.key === 'chest') || muscles[0] || null;
-      const key = pushMuscle ? pushMuscle.key : 'other';
-      const day = MUSCLE_DAY_WORDS[key] || 'Body';
-      addDataTitle(
-        `${day} Day Imbalance`,
-        'Big chest, small back, and twigs for legs. Leg day is rest day, huh?',
-        'Upper body is carrying. Give legs the same energy and watch the numbers jump.',
-        `muscle:${key}`,
-        day.toLowerCase()
-      );
+      const { pushSets, legSets, backSets } = insights.imbalance;
+      const backLow = typeof backSets === 'number' && backSets < pushSets * 0.6;
+      const backNote = backLow ? ` Back has ${backSets} sets too.` : '';
+      const seed = `imbalance|${pushSets}|${legSets}|${backSets}|${overall.workoutCount}`;
+      const jokes = [
+        {
+          ending: 'Strike',
+          criticize: `You logged ${pushSets} push sets and ${legSets} leg sets.${backNote} Legs have filed for a union rep.`,
+          motivate: `Push work is ahead of legs: ${pushSets} sets to ${legSets}.${backLow ? ` Back has ${backSets} sets.` : ''} Give each gap two more sets this week.`,
+        },
+        {
+          ending: 'Memo',
+          criticize: `You logged ${pushSets} push sets and ${legSets} leg sets.${backNote} Legs missed the memo and the workout.`,
+          motivate: `Push work is ahead of legs: ${pushSets} sets to ${legSets}.${backLow ? ` Back has ${backSets} sets.` : ''} Put legs on the calendar twice this week.`,
+        },
+        {
+          ending: 'Invoice',
+          criticize: `You logged ${pushSets} push sets and ${legSets} leg sets.${backNote} The leg bill is past due.`,
+          motivate: `Push work is ahead of legs: ${pushSets} sets to ${legSets}.${backLow ? ` Back has ${backSets} sets.` : ''} Pay the leg bill with two extra sets.`,
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
+      addDataTitle(`Leg Day ${joke.ending}`, joke.criticize, joke.motivate, 'muscle:legs', 'leg');
     }
 
+    // Actively progressing: positive progress, Motivate-only.
     for (const rise of (insights.rising || []).slice(0, 3)) {
       const phrase = getExercisePhrase(rise.exercise);
+      const seed = `rising|${rise.exercise}|${rise.type}|${rise.topWeightKg}|${rise.previousBestKg}|${rise.topReps}|${rise.previousTopReps}|${rise.totalWeightKg || 0}|${rise.previousBestVolume || 0}`;
+      let jokes;
+      if (rise.type === 'reps') {
+        const atWeight =
+          rise.topWeightKg > 0
+            ? `at ${formatNumber(rise.topWeightKg, 1)} kg`
+            : 'at the same weight';
+        jokes = [
+          {
+            ending: 'Inflation',
+            motivate: `Reps on ${rise.exercise} went from ${rise.previousTopReps} to ${rise.topReps} ${atWeight}. That is real progress, buddy. Keep the weight and add one more.`,
+          },
+          {
+            ending: 'Bonus',
+            motivate: `${rise.topReps} reps on ${rise.exercise} ${atWeight}, up from ${rise.previousTopReps}. That is real progress, buddy. Add one more rep next time.`,
+          },
+          {
+            ending: 'Multiplier',
+            motivate: `More reps on ${rise.exercise}: ${rise.previousTopReps} to ${rise.topReps} ${atWeight}. That is real progress, buddy. Keep the weight steady.`,
+          },
+        ];
+      } else if (rise.type === 'volume') {
+        jokes = [
+          {
+            ending: 'Escalation',
+            motivate: `Total weight on ${rise.exercise} grew from ${formatNumber(rise.previousBestVolume, 1)} kg to ${formatNumber(rise.totalWeightKg, 1)} kg. That is real progress, buddy. Keep the reps clean.`,
+          },
+          {
+            ending: 'Payload',
+            motivate: `More total weight on ${rise.exercise}: ${formatNumber(rise.previousBestVolume, 1)} kg to ${formatNumber(rise.totalWeightKg, 1)} kg. That is real progress, buddy. Keep building.`,
+          },
+          {
+            ending: 'Freight',
+            motivate: `The ${rise.exercise} tonnage rose to ${formatNumber(rise.totalWeightKg, 1)} kg from ${formatNumber(rise.previousBestVolume, 1)} kg. That is real progress, buddy. Keep the form sharp.`,
+          },
+        ];
+      } else {
+        const from =
+          rise.previousBestKg > 0
+            ? `${formatNumber(rise.previousBestKg, 1)} kg`
+            : 'your old best';
+        jokes = [
+          {
+            ending: 'Crawl',
+            motivate: `Top weight on ${rise.exercise} moved from ${from} to ${formatNumber(rise.topWeightKg, 1)} kg. That is real progress, buddy. Add a rep before more plates.`,
+          },
+          {
+            ending: 'Climb',
+            motivate: `New top weight on ${rise.exercise}: ${from} to ${formatNumber(rise.topWeightKg, 1)} kg. That is real progress, buddy. Now own that weight for a full set.`,
+          },
+          {
+            ending: 'Uptick',
+            motivate: `${rise.exercise} top weight rose from ${from} to ${formatNumber(rise.topWeightKg, 1)} kg. That is real progress, buddy. Add a rep before more plates.`,
+          },
+        ];
+      }
+      const joke = pickSeeded(jokes, seed);
       addDataTitle(
-        composeTitle(phrase, 'Gym', 'Progress'),
-        'Look at you actually adding weight. Took long enough.',
-        `New PR on ${rise.exercise}. Looking big, buddy.`,
+        composeTitle(phrase, 'Gym', joke.ending),
+        '',
+        joke.motivate,
         `exercise:${rise.exercise.toLowerCase()}`,
         phrase.split(' ')[0].toLowerCase()
       );
     }
 
     if (insights.lowVolume && topExercise) {
+      const avgSets = formatNumber(insights.lowVolume.setsPerWorkout, 1);
+      const seed = `lowVolume|${avgSets}|${overall.totalSets}|${overall.workoutCount}|${topExerciseLabel}`;
+      const jokes = [
+        {
+          ending: 'Appetizer',
+          criticize: `You average ${avgSets} sets per workout. The warm-up got top billing.`,
+          motivate: 'You already show up. Add one set to your next session and let the log grow.',
+        },
+        {
+          ending: 'Sample',
+          criticize: `You average ${avgSets} sets per workout. The gym is starting to call this a free trial.`,
+          motivate: 'Add one set to your next session. Clean reps, then go home.',
+        },
+        {
+          ending: 'Teaser',
+          criticize: `You average ${avgSets} sets per workout. The workout ends before the intro finishes.`,
+          motivate: 'Give the next session one more set. Small extra work adds up.',
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      hasCriticizeData = true;
       addDataTitle(
-        composeTitle(topExercisePhrase, 'Gym', 'Shortcut'),
-        'Showing up for three sets and calling it a day? Bold.',
-        'Clean reps, zero excuses. Add one more set next week.',
+        composeTitle(topExercisePhrase, 'Gym', joke.ending),
+        joke.criticize,
+        joke.motivate,
         topAnchorKey,
         topAnchorWord
       );
+    }
+
+    // If the log has positive patterns but no real gap, do not invent a roast.
+    if (!hasCriticizeData) {
+      const seed = `clean|${overall.workoutCount}|${overall.totalSets}|${overall.totalReps}|${overall.totalWeightKg}|${topExerciseLabel}`;
+      const jokes = [
+        {
+          ending: 'Complete',
+          criticize: 'All main muscle groups are present and nothing is stalled. There is no gap to roast. The log is annoyingly complete.',
+          motivate: 'Everything is present and moving. Keep the routine boring and repeat it weekly.',
+        },
+        {
+          ending: 'Detected',
+          criticize: 'Every main muscle group is in the log and no lift is stalled. There is no real gap here. The bar is mildly disappointed.',
+          motivate: 'The log is balanced. Keep the same schedule and add one rep where it feels easy.',
+        },
+        {
+          ending: 'Boring',
+          criticize: 'No missing muscle group, no stall, and no break. There is nothing to roast. Your log is boring in the best way.',
+          motivate: 'Boring and consistent is a good sign. Keep the same days and protect the streak.',
+        },
+      ];
+      const joke = pickSeeded(jokes, seed);
+      addDataTitle(`Full Log ${joke.ending}`, joke.criticize, joke.motivate, 'user:log', 'full');
     }
   }
 
@@ -1068,7 +1771,16 @@ function buildPersonality({ overall, topExercises, topMuscles, insights, rank })
   const top = topExercises[0] || null;
   const primaryMuscle = topMuscles[0] || null;
   const pool = buildNicknamePool({ overall, topExercises, topMuscles, insights });
-  const chosen = pool[crypto.randomInt(pool.length)];
+  const seed = [
+    overall.workoutCount,
+    overall.totalSets,
+    overall.totalReps,
+    overall.totalWeightKg,
+    topExercises.map((item) => `${item.name}:${item.sets}`).join(','),
+    topMuscles.map((item) => `${item.key}:${item.sets}`).join(','),
+    insights ? JSON.stringify(insights) : '',
+  ].join('|');
+  const chosen = pool[hashString(seed) % pool.length];
 
   return {
     title: chosen.title,
@@ -1112,12 +1824,23 @@ function calculateGymStats(workouts, options) {
   const muscleSetsByMonth = new Map();
 
   let workoutIndex = 0;
+  let distinctWorkoutCount = 0;
   let earliestTs = Infinity;
   let latestTs = 0;
   let overallVerifiedPr = false;
+  let workingSets = 0;
+  let compoundWorkingSets = 0;
+  const seenWorkoutIds = new Set();
 
   for (const workout of workouts) {
-    const exercises = workout && Array.isArray(workout.exercises) ? workout.exercises : [];
+    if (!workout || typeof workout !== 'object') continue;
+    const workoutId = workout.id ?? workout.workout_id ?? null;
+    if (workoutId !== null && workoutId !== undefined && workoutId !== '') {
+      const idKey = String(workoutId);
+      if (seenWorkoutIds.has(idKey)) continue;
+      seenWorkoutIds.add(idKey);
+    }
+    const exercises = Array.isArray(workout.exercises) ? workout.exercises : [];
     const monthKey = getMonthKey(workout);
     const workoutTs = getWorkoutTimestamp(workout);
     if (workoutTs !== null) {
@@ -1196,11 +1919,23 @@ function calculateGymStats(workouts, options) {
       }
 
       const muscle = classifyMuscle(name);
+      const isCompound = isCompoundExercise(name);
 
       for (const set of sets) {
         if (isVerifiedPrSet(set)) {
           overallVerifiedPr = true;
           entry.verifiedPr = true;
+        }
+        const setWeight = Number(set && set.weight_kg);
+        const setReps = Number(set && set.reps);
+        if (
+          Number.isFinite(setWeight) &&
+          setWeight > 0 &&
+          Number.isFinite(setReps) &&
+          setReps > 0
+        ) {
+          workingSets += 1;
+          if (isCompound) compoundWorkingSets += 1;
         }
         addSet(overallAcc, set);
         addSet(monthAcc, set);
@@ -1213,6 +1948,7 @@ function calculateGymStats(workouts, options) {
     }
 
     workoutIndex += 1;
+    distinctWorkoutCount += 1;
   }
 
   function summarizeMonthSession(month, monthEntry) {
@@ -1237,7 +1973,7 @@ function calculateGymStats(workouts, options) {
     );
   }
 
-  const overall = summarize(overallAcc, workouts.length);
+  const overall = summarize(overallAcc, distinctWorkoutCount);
 
   const monthly = Array.from(monthAccs.entries())
     .map(([month, acc]) => ({
@@ -1265,20 +2001,6 @@ function calculateGymStats(workouts, options) {
   const workoutsPerMonth =
     monthsActive > 0 ? overall.workoutCount / monthsActive : overall.workoutCount;
 
-  function getExerciseRank(item) {
-    return getRank({
-      workoutCount: item.workoutCount,
-      inactiveDays,
-      monthsActive,
-      workoutsPerWeek: item.workoutCount / weeksActive,
-      workoutsPerMonth: monthsActive > 0 ? item.workoutCount / monthsActive : item.workoutCount,
-      topLiftKg: isCompoundExercise(item.name) ? item.topWeightKg : 0,
-      totalVolumeKg: item.totalWeightKg,
-      bodyweightKg,
-      verifiedPr: Boolean(item.verifiedPr),
-    });
-  }
-
   const perExercise = sortExercises(
     Array.from(exerciseAccs.values()).map((entry) => {
       const item = {
@@ -1289,24 +2011,24 @@ function calculateGymStats(workouts, options) {
           .sort((a, b) => compareMonthsDesc(a.month, b.month)),
         verifiedPr: Boolean(entry.verifiedPr),
       };
-      item.rank = getExerciseRank(item);
+      item.baseTier = getExerciseBaseTier(item);
       return item;
     })
-  );
-  const exerciseRankMap = new Map(
-    perExercise.map((item) => [item.name.toLowerCase(), item.rank])
   );
 
   // Exercise lists grouped by month. Used by the "This Month" filter.
   const perExerciseMonthly = {};
   for (const [month, monthExercises] of exerciseMonthAccs.entries()) {
     perExerciseMonthly[month] = sortExercises(
-      Array.from(monthExercises.entries()).map(([key, entry]) => ({
-        name: entry.name,
-        ...summarize(entry.acc, entry.workouts),
-        sessions: [summarizeMonthSession(month, entry)],
-        rank: exerciseRankMap.get(key.toLowerCase()) || null,
-      }))
+      Array.from(monthExercises.entries()).map(([key, entry]) => {
+        const item = {
+          name: entry.name,
+          ...summarize(entry.acc, entry.workouts),
+          sessions: [summarizeMonthSession(month, entry)],
+        };
+        item.baseTier = getExerciseBaseTier(item);
+        return item;
+      })
     );
   }
 
@@ -1347,20 +2069,27 @@ function calculateGymStats(workouts, options) {
     .slice(0, 4)
     .map((item) => ({ name: item.name, sets: item.totalSets }));
 
-  // Overall rank uses the heaviest compound lift or total volume fallback.
+  // Overall rank uses all-time consistency, volume, compound work, progression,
+  // and bodyweight strength. No total-volume-only fallback for top tiers.
   const compoundTopKg = perExercise.reduce(
     (max, item) =>
       isCompoundExercise(item.name) && item.topWeightKg > max ? item.topWeightKg : max,
     0
   );
+  const progressionStats = getProgressionStats(perExercise);
   const overallRank = getRank({
     workoutCount: overall.workoutCount,
     inactiveDays,
     monthsActive,
+    spanDays,
     workoutsPerWeek,
     workoutsPerMonth,
     topLiftKg: compoundTopKg,
     totalVolumeKg: overall.totalWeightKg,
+    totalSets: overall.totalSets,
+    workingSets,
+    compoundWorkingSets,
+    progression: progressionStats,
     bodyweightKg,
     verifiedPr: overallVerifiedPr,
   });
@@ -1379,6 +2108,9 @@ function calculateGymStats(workouts, options) {
     inactiveDays,
     pushSets,
     legSets,
+    backSets: setsByMuscle.back || 0,
+    latestMonth,
+    setsByMuscle,
     verifiedPr: overallVerifiedPr,
   });
 
@@ -1405,6 +2137,7 @@ function calculateGymStats(workouts, options) {
     latestMonthLabel,
     muscleStats,
     ladderSteps: MUSCLE_LADDER,
+    rankTiers: RANK_TIERS,
   };
 }
 

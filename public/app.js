@@ -30,16 +30,22 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
 };
 
+// Exact Base 1-3 thresholds shown in badges and the exercise legend.
+const BASE_TIER_CRITERIA = {
+  1: 'under 8 sets or 40 reps, or below the Base 2 weight threshold',
+  2: '8+ sets, 40+ reps, and 2,500+ kg total or 30+ kg top weight (bodyweight: 60+ reps)',
+  3: '16+ sets, 100+ reps, and 8,000+ kg total or 60+ kg top weight (bodyweight: 180+ reps)',
+};
+
 // View state for the current result.
 let currentStats = null;
+let allPersonalityPool = [];
 let personalityPool = [];
 let personalityIndex = 0;
 let titleDeck = [];
 let currentBadge = '';
 let activeTab = 'overall';
-let selectedMonth = null;
 let quoteMode = 'criticize';
-let selectedMuscleKey = null;
 
 // Toggle and expansion state. Reset on each new result.
 let showAll = { comparers: false, monthly: false, exercise: false };
@@ -99,27 +105,6 @@ function formatMonthLabel(monthKey) {
   return `${MONTH_NAMES[monthIndex]} ${match[1]}`;
 }
 
-function getMonthLabel(monthKey) {
-  const monthly = (currentStats && currentStats.monthly) || [];
-  const found = monthly.find((item) => item.month === monthKey);
-  if (found && found.monthLabel) return found.monthLabel;
-  return formatMonthLabel(monthKey);
-}
-
-function renderMonthOptions(selectedValue, allLabel) {
-  const monthly = (currentStats && currentStats.monthly) || [];
-  const options = [
-    `<option value="all"${selectedValue === null ? ' selected' : ''}>${escapeHtml(allLabel)}</option>`,
-  ];
-  for (const item of monthly) {
-    const label = item.monthLabel || formatMonthLabel(item.month);
-    options.push(
-      `<option value="${escapeHtml(item.month)}"${item.month === selectedValue ? ' selected' : ''}>${escapeHtml(label)}</option>`
-    );
-  }
-  return options.join('');
-}
-
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -145,14 +130,13 @@ function setLoading(isLoading) {
 
 function clearResult() {
   currentStats = null;
+  allPersonalityPool = [];
   personalityPool = [];
   personalityIndex = 0;
   titleDeck = [];
   currentBadge = '';
   activeTab = 'overall';
-  selectedMonth = null;
   quoteMode = 'criticize';
-  selectedMuscleKey = null;
   expandedExercises = new Set();
   showAll = { comparers: false, monthly: false, exercise: false };
   resultEl.hidden = true;
@@ -237,70 +221,16 @@ function renderMonthlyPanel(monthly) {
     return '<p class="panel-empty">No monthly data yet.</p>';
   }
 
-  const activeMonth = selectedMonth
-    ? monthly.find((item) => item.month === selectedMonth)
-    : null;
-  const selector = `
-    <div class="filter-bar">
-      <div class="filter-control">
-        <label class="control-label" for="monthly-month-select">Period</label>
-        <select id="monthly-month-select" class="control-select filter-select" data-action="month-filter">
-          ${renderMonthOptions(selectedMonth, 'All months')}
-        </select>
-      </div>
-      <span class="filter-note">${escapeHtml(
-        activeMonth
-          ? activeMonth.monthLabel || formatMonthLabel(activeMonth.month)
-          : `${monthly.length} ${monthly.length === 1 ? 'month' : 'months'} in your log`
-      )}</span>
-    </div>
-  `;
-
-  if (selectedMonth) {
-    if (!activeMonth) {
-      return `${selector}<p class="panel-empty">No data for ${escapeHtml(getMonthLabel(selectedMonth))}.</p>`;
-    }
-    const comparers = activeMonth.comparers || [];
-    return `
-      ${selector}
-      <div class="month-focus">
-        <div class="month-focus-head">
-          <div>
-            <p class="detail-label">Selected month</p>
-            <h3 class="month-focus-title">${escapeHtml(activeMonth.monthLabel || formatMonthLabel(activeMonth.month))}</h3>
-          </div>
-          <span class="month-focus-chip">${activeMonth.workoutCount} ${activeMonth.workoutCount === 1 ? 'workout' : 'workouts'}</span>
-        </div>
-        <dl class="detail-grid">
-          <div><dt>Total lifted</dt><dd>${formatKg(activeMonth.totalWeightKg)}</dd></div>
-          <div><dt>Sets</dt><dd>${activeMonth.totalSets}</dd></div>
-          <div><dt>Reps</dt><dd>${activeMonth.totalReps}</dd></div>
-          <div><dt>Top weight</dt><dd>${formatTopWeight(activeMonth.topWeightKg)}</dd></div>
-        </dl>
-        <p class="detail-label">Equivalents</p>
-        ${comparers.length
-          ? `<ul class="equiv-grid">${comparers
-              .map(
-                (item, index) => `
-                  <li class="equiv-card">
-                    <span class="equiv-index">${String(index + 1).padStart(2, '0')}</span>
-                    <span class="equiv-name">${escapeHtml(item.name)}</span>
-                    <strong class="equiv-value">${formatComparable(item.count)}</strong>
-                    <span class="equiv-meta">${formatUnitWeight(item.kgEach)}</span>
-                  </li>`
-              )
-              .join('')}</ul>`
-          : '<p class="panel-empty">No equivalents for this month.</p>'}
-      </div>
-    `;
-  }
-
   const limit = PREVIEW_LIMITS.monthly;
   const expanded = showAll.monthly;
   const visible = expanded ? monthly : monthly.slice(0, limit);
+  const totalWorkouts = monthly.reduce((sum, item) => sum + (item.workoutCount || 0), 0);
 
   return `
-    ${selector}
+    <div class="filter-bar">
+      <span class="control-label">All-time monthly log</span>
+      <span class="filter-note">${monthly.length} ${monthly.length === 1 ? 'month' : 'months'} · ${totalWorkouts} ${totalWorkouts === 1 ? 'workout' : 'workouts'}</span>
+    </div>
     <div class="row-list">
       ${visible
         .map(
@@ -309,7 +239,7 @@ function renderMonthlyPanel(monthly) {
               <div class="row-body">
                 <div class="stat-row-head">
                   <h3 class="stat-row-title">${escapeHtml(item.monthLabel || formatMonthLabel(item.month))}</h3>
-                  <span class="stat-row-total">${formatKg(item.totalWeightKg)}</span>
+                  <span class="stat-row-total" title="Total weight lifted"><span class="row-total-label">Total</span> ${formatKg(item.totalWeightKg)}</span>
                 </div>
                 <p class="stat-row-meta">
                   <span>${item.workoutCount} ${item.workoutCount === 1 ? 'workout' : 'workouts'}</span>
@@ -338,9 +268,56 @@ function formatRankTitle(rank) {
   return parts.filter(Boolean).join(' · ');
 }
 
-function renderRankBadge(rank) {
-  if (!rank || !rank.name) return '';
-  return `<span class="milestone-badge rank-badge" title="${escapeHtml(formatRankTitle(rank))}">${escapeHtml(rank.name)}</span>`;
+function formatRankCriteria(rank) {
+  if (!rank) return '';
+  const parts = [];
+  if (rank.tag) parts.push(rank.tag);
+  if (rank.criteria) parts.push(rank.criteria);
+  if (rank.basis) parts.push(`Earned: ${rank.basis}`);
+  return parts.join(' · ');
+}
+
+// Short plain-English summary shown beside the big rank name.
+function getRankSummary(rank) {
+  if (!rank) return 'Add workouts to build an all-time rank.';
+  const tier = Math.max(1, Math.min(10, Number(rank.tier) || 1));
+  if (tier <= 5) {
+    return 'Low tiers weight showing up: 65% consistency, 25% volume, 10% strength.';
+  }
+  if (tier <= 7) {
+    return 'Middle tiers add strength: 40% consistency, 25% volume, 35% strength.';
+  }
+  return 'Top tiers require strength: 25% consistency, 20% volume, 55% strength.';
+}
+
+function renderRankLadder() {
+  const tiers = (currentStats && currentStats.rankTiers) || [];
+  if (!tiers.length) return '';
+  return `
+    <details class="rank-ladder">
+      <summary>All 10 tiers: Discord Mod to Chief Lifting Officer</summary>
+      <ul class="rank-ladder-list">
+        ${tiers
+          .map(
+            (tier) => `
+              <li>
+                <strong>${tier.tier}. ${escapeHtml(tier.name)}</strong>
+                <span>${escapeHtml(`${tier.tag ? `${tier.tag} · ` : ''}${tier.criteria}`)}</span>
+              </li>`
+          )
+          .join('')}
+      </ul>
+    </details>
+  `;
+}
+
+// Exercise rows use Base 1-3 from that exercise's own sets, reps, weight, and volume.
+function renderBaseBadge(baseTier) {
+  if (!baseTier || !baseTier.name) return '';
+  const tier = Number(baseTier.tier) || 1;
+  const criteria = BASE_TIER_CRITERIA[tier] || '';
+  const title = criteria ? `Base ${tier}: ${criteria}` : `Base ${tier}`;
+  return `<span class="milestone-badge base-badge" title="${escapeHtml(title)}">${escapeHtml(baseTier.name)}</span>`;
 }
 
 function renderSessions(sessions) {
@@ -396,40 +373,27 @@ function renderExerciseDetail(item) {
   `;
 }
 
-// Returns the exercise list for the active period selector.
+// Always returns the all-time exercise list. No monthly ranking filter.
 function getExerciseView() {
   const all = (currentStats && currentStats.perExercise) || [];
-  let list = all;
-  let emptyMessage = 'No exercises yet.';
-  let note = `${all.length} ${all.length === 1 ? 'exercise' : 'exercises'} across all time`;
-
-  if (selectedMonth) {
-    const label = getMonthLabel(selectedMonth);
-    const byMonth = (currentStats && currentStats.perExerciseMonthly) || {};
-    list = byMonth[selectedMonth] || [];
-    emptyMessage = `No exercises logged in ${label}. Choose All Time to see every exercise.`;
-    note = `${label} · ${list.length} ${list.length === 1 ? 'exercise' : 'exercises'}`;
-  }
-
-  return { list, month: selectedMonth, emptyMessage, note };
+  return {
+    list: all,
+    emptyMessage: 'No exercises yet.',
+    note: `${all.length} ${all.length === 1 ? 'exercise' : 'exercises'} across all time`,
+  };
 }
 
 function renderExercisePanel() {
   const view = getExerciseView();
-  const filterBar = `
+  const headerBar = `
     <div class="filter-bar">
-      <div class="filter-control">
-        <label class="control-label" for="exercise-month-select">Period</label>
-        <select id="exercise-month-select" class="control-select filter-select" data-action="month-filter">
-          ${renderMonthOptions(selectedMonth, 'All Time')}
-        </select>
-      </div>
+      <span class="control-label">All-time exercise log</span>
       <span class="filter-note">${escapeHtml(view.note)}</span>
     </div>
   `;
 
   if (!view.list.length) {
-    return `${filterBar}<p class="panel-empty">${escapeHtml(view.emptyMessage)}</p>`;
+    return `${headerBar}<p class="panel-empty">${escapeHtml(view.emptyMessage)}</p>`;
   }
 
   const perExercise = view.list;
@@ -438,7 +402,13 @@ function renderExercisePanel() {
   const visible = expanded ? perExercise : perExercise.slice(0, limit);
 
   return `
-    ${filterBar}
+    ${headerBar}
+    <p class="ladder-legend exercise-legend">
+      <span><strong>Base 1</strong> under 8 sets or 40 reps, or below Base 2 weight</span>
+      <span><strong>Base 2</strong> 8+ sets, 40+ reps, and 2,500+ kg total or 30+ kg top</span>
+      <span><strong>Base 3</strong> 16+ sets, 100+ reps, and 8,000+ kg total or 60+ kg top</span>
+      <span><strong>Bodyweight</strong> 60+ reps for Base 2, 180+ reps for Base 3</span>
+    </p>
     <div class="row-list">
       ${visible
         .map((item, index) => {
@@ -453,12 +423,12 @@ function renderExercisePanel() {
                   <span class="row-toggle-main">
                     <span class="stat-row-head">
                       <span class="stat-row-title">${escapeHtml(item.name)}</span>
-                      ${renderRankBadge(item.rank)}
+                      ${renderBaseBadge(item.baseTier)}
                     </span>
                     <span class="row-toggle-meta">${item.totalSets} sets · ${item.totalReps} reps · top ${formatTopWeight(item.topWeightKg)}</span>
                   </span>
                   <span class="row-toggle-side">
-                    <span class="stat-row-total">${formatKg(item.totalWeightKg)}</span>
+                    <span class="stat-row-total" title="Total weight lifted"><span class="row-total-label">Total</span> ${formatKg(item.totalWeightKg)}</span>
                     <span class="row-chevron">${ICONS.chevron}</span>
                   </span>
                 </button>
@@ -498,7 +468,7 @@ function renderTabPanel() {
 function getActiveLine(item) {
   if (!item) return '';
   const modeLine = quoteMode === 'motivate' ? item.motivate : item.criticize;
-  return typeof modeLine === 'string' && modeLine ? modeLine : item.subtitle || '';
+  return typeof modeLine === 'string' ? modeLine : '';
 }
 
 function syncQuoteButtons() {
@@ -528,7 +498,7 @@ function setPersonalityView(item) {
   syncQuoteButtons();
 }
 
-// Muscle ladder state for the selected muscle and current time filter.
+// Muscle ladder state. Thresholds are total logged sets per muscle, all time.
 function getLadderState(sets) {
   const steps = (currentStats && currentStats.ladderSteps) || [
     { step: 'Base 1', sets: 0 },
@@ -556,8 +526,10 @@ function getLadderState(sets) {
   if (!next) {
     return {
       currentStep: currentLabel,
+      currentStepName: current.step,
       nextStep: 'Top 0.1% reached',
-      readout: `${value} sets logged. Top 0.1% reached.`,
+      nextStepName: null,
+      nextAt: null,
       percent: 100,
     };
   }
@@ -568,8 +540,10 @@ function getLadderState(sets) {
   const nextLabel = next.tag ? `${next.step} (${next.tag})` : next.step;
   return {
     currentStep: currentLabel,
+    currentStepName: current.step,
     nextStep: nextLabel,
-    readout: `${value} / ${next.sets} sets. ${percent}% to ${next.step}.`,
+    nextStepName: next.step,
+    nextAt: next.sets,
     percent,
   };
 }
@@ -578,79 +552,61 @@ function getMuscleRows() {
   const stats = currentStats || {};
   const pack = stats.muscleStats || {};
   const overallRows = Array.isArray(pack.overall) ? pack.overall : [];
-  if (selectedMonth) {
-    const label = getMonthLabel(selectedMonth);
-    if (pack.monthly && Array.isArray(pack.monthly[selectedMonth])) {
-      return { rows: pack.monthly[selectedMonth], scope: label };
-    }
-    return {
-      rows: overallRows.map((row) => ({ ...row, sets: 0 })),
-      scope: label,
-    };
-  }
   return { rows: overallRows, scope: 'All Time' };
 }
 
-function syncMonthSelectors() {
-  const value = selectedMonth || 'all';
-  resultEl.querySelectorAll('[data-action="month-filter"]').forEach((select) => {
-    if (select.value !== value) select.value = value;
-  });
+function renderLadderLegend() {
+  const steps = (currentStats && currentStats.ladderSteps) || [];
+  if (!steps.length) return '';
+  return steps
+    .map(
+      (step) =>
+        `<span><strong>${escapeHtml(step.step)}</strong> ${step.sets}+ sets${step.tag ? ` (${escapeHtml(step.tag)})` : ''}</span>`
+    )
+    .join('');
 }
 
+// One milestone row per muscle group, with its own progress bar and exact next threshold.
 function renderMilestoneView() {
   if (!currentStats) return;
   const { rows, scope } = getMuscleRows();
-  if (!rows.length) return;
-
-  if (!selectedMuscleKey || !rows.some((row) => row.key === selectedMuscleKey)) {
-    selectedMuscleKey = rows[0].key;
-  }
-  const row = rows.find((item) => item.key === selectedMuscleKey) || rows[0];
-  const ladder = getLadderState(row.sets);
-
-  const selectEl = document.getElementById('muscle-select');
-  if (selectEl && selectEl.value !== selectedMuscleKey) selectEl.value = selectedMuscleKey;
-
   const scopeEl = document.getElementById('milestone-scope');
-  const currentEl = document.getElementById('milestone-current');
-  const nextEl = document.getElementById('milestone-next');
-  const readoutEl = document.getElementById('milestone-readout');
-  const fillEl = document.getElementById('milestone-fill');
-  const noteEl = document.getElementById('milestone-note');
+  const ladderEl = document.getElementById('muscle-ladder');
 
   if (scopeEl) scopeEl.textContent = scope;
-  if (currentEl) currentEl.textContent = ladder.currentStep;
-  if (nextEl) nextEl.textContent = ladder.nextStep;
-  if (readoutEl) readoutEl.textContent = ladder.readout;
-  if (fillEl) fillEl.style.width = `${ladder.percent}%`;
-  if (noteEl) {
-    noteEl.textContent = `${row.label}: ${row.sets} ${row.sets === 1 ? 'set' : 'sets'} logged. Ladder ends at Apex 3 (Top 0.1%).`;
-  }
-  syncMonthSelectors();
-}
+  if (!ladderEl) return;
 
-function renderMuscleOptions() {
-  const pack = (currentStats && currentStats.muscleStats) || {};
-  const rows = Array.isArray(pack.overall) ? pack.overall : [];
-  if (!rows.length) return '';
-  return rows
-    .map(
-      (row) =>
-        `<option value="${escapeHtml(row.key)}"${row.key === selectedMuscleKey ? ' selected' : ''}>${escapeHtml(row.label)}</option>`
-    )
+  if (!rows.length) {
+    ladderEl.innerHTML = '<p class="panel-empty">No muscle data yet.</p>';
+    return;
+  }
+
+  ladderEl.innerHTML = rows
+    .map((row) => {
+      const ladder = getLadderState(row.sets);
+      const readout =
+        ladder.nextAt !== null
+          ? `${row.sets} ${row.sets === 1 ? 'set' : 'sets'} · next ${ladder.nextStepName} at ${ladder.nextAt} sets`
+          : `${row.sets} ${row.sets === 1 ? 'set' : 'sets'} · Top 0.1% reached`;
+      return `
+        <div class="muscle-ladder-row" data-muscle="${escapeHtml(row.key)}">
+          <span class="muscle-ladder-name">${escapeHtml(row.label)}</span>
+          <span class="muscle-ladder-step" title="Current step">${escapeHtml(ladder.currentStep)}</span>
+          <span class="milestone-track" aria-hidden="true"><i style="width: ${ladder.percent}%"></i></span>
+          <span class="muscle-ladder-readout">${escapeHtml(readout)}</span>
+        </div>
+      `;
+    })
     .join('');
 }
 
 function renderResults(stats, isDemo) {
   currentStats = stats;
   activeTab = 'overall';
-  selectedMonth = null;
   showAll = { comparers: false, monthly: false, exercise: false };
   expandedExercises = new Set();
   titleDeck = [];
   quoteMode = 'criticize';
-  selectedMuscleKey = null;
 
   const overall = stats.overall || stats;
   const personality = stats.personality || {};
@@ -662,8 +618,11 @@ function renderResults(stats, isDemo) {
       ? personality.badge
       : '';
   const rankBadgeTitle = formatRankTitle(rank);
+  const rankCriteria = formatRankCriteria(rank);
+  const rankTier = Math.max(1, Math.min(10, Number(rank && rank.tier) || 1));
+  const rankSummary = getRankSummary(rank);
 
-  personalityPool =
+  const normalizedPool =
     Array.isArray(personality.pool) && personality.pool.length
       ? personality.pool
       : [
@@ -676,17 +635,13 @@ function renderResults(stats, isDemo) {
           },
         ];
 
-  personalityIndex = Math.max(
-    0,
-    personalityPool.findIndex((item) => item.title === personality.title)
-  );
+  allPersonalityPool = normalizedPool;
+  personalityIndex = -1;
+  const preferredItem =
+    allPersonalityPool.find((item) => item.title === personality.title) || allPersonalityPool[0];
+  setModePool(preferredItem);
   const shown = personalityPool[personalityIndex];
-  resetTitleDeck();
   const canReroll = personalityPool.length > 1;
-
-  const muscleRows = (stats.muscleStats && stats.muscleStats.overall) || [];
-  selectedMuscleKey =
-    (stats.topMuscle && stats.topMuscle.key) || (muscleRows[0] && muscleRows[0].key) || null;
 
   const bodyweightNote =
     overall.totalWeightKg === 0 && overall.totalSets > 0
@@ -695,10 +650,23 @@ function renderResults(stats, isDemo) {
 
   resultEl.innerHTML = `
     <article class="trading-card identity-card" id="identity-card" data-rarity="${escapeHtml(shown.rarity)}" data-mode="${quoteMode}">
+      <div class="rank-block" id="rank-block">
+        <div class="rank-block-main">
+          <span class="rank-block-label">Overall rank · All time · Tier ${rankTier} of 10</span>
+          <strong class="rank-block-name"${rankBadgeTitle ? ` title="${escapeHtml(rankBadgeTitle)}"` : ''}>${escapeHtml(currentBadge || 'Unranked')}</strong>
+          <span class="rank-block-range">Discord Mod &rarr; Chief Lifting Officer</span>
+        </div>
+        <div class="rank-block-side">
+          ${rank && rank.tag ? `<span class="rank-block-tag">${escapeHtml(rank.tag)}</span>` : ''}
+          <p class="rank-block-summary">${escapeHtml(rankSummary)}</p>
+          ${rankCriteria ? `<p class="rank-block-criteria">${escapeHtml(rankCriteria)}</p>` : ''}
+        </div>
+        ${renderRankLadder()}
+      </div>
+
       <div class="card-top">
         <div class="card-badges">
           <span class="rarity-badge rarity-${escapeHtml(shown.rarity.toLowerCase())}" id="rarity-badge">${escapeHtml(shown.rarity)}</span>
-          ${currentBadge ? `<span class="milestone-badge"${rankBadgeTitle ? ` title="${escapeHtml(rankBadgeTitle)}"` : ''}>${escapeHtml(currentBadge)}</span>` : ''}
         </div>
         <span class="card-source">${chipLabel}</span>
       </div>
@@ -717,18 +685,6 @@ function renderResults(stats, isDemo) {
 
       <div class="card-controls">
         <div class="control-field">
-          <label class="control-label" for="muscle-select">Muscle focus</label>
-          <select id="muscle-select" class="control-select">
-            ${renderMuscleOptions()}
-          </select>
-        </div>
-        <div class="control-field">
-          <label class="control-label" for="month-select">Time frame</label>
-          <select id="month-select" class="control-select" data-action="month-filter">
-            ${renderMonthOptions(selectedMonth, 'All Time')}
-          </select>
-        </div>
-        <div class="control-field">
           <span class="control-label" id="quote-mode-label">Quote mode</span>
           <div class="segmented" role="group" aria-labelledby="quote-mode-label">
             <button type="button" class="seg-btn${quoteMode === 'criticize' ? ' is-active' : ''}" data-action="quote-mode" data-mode="criticize" aria-pressed="${quoteMode === 'criticize'}">Criticize</button>
@@ -736,17 +692,10 @@ function renderResults(stats, isDemo) {
           </div>
         </div>
         <div class="milestone-box" id="milestone-box" aria-live="polite">
-          <span class="control-label">Muscle milestone. <span id="milestone-scope">All Time</span></span>
-          <div class="milestone-steps">
-            <strong id="milestone-current">Base 1</strong>
-            <span class="milestone-arrow" aria-hidden="true">&rarr;</span>
-            <span id="milestone-next">Base 2</span>
-          </div>
-          <div class="milestone-progress">
-            <span class="milestone-track" aria-hidden="true"><i id="milestone-fill"></i></span>
-            <span class="milestone-readout" id="milestone-readout">0 / 4 sets. 0% to Base 2.</span>
-          </div>
-          <span class="milestone-note" id="milestone-note">Ladder ends at Apex 3 (Top 0.1%).</span>
+          <span class="control-label">Muscle milestones. <span id="milestone-scope">All Time</span></span>
+          <div class="muscle-ladder" id="muscle-ladder"></div>
+          <p class="ladder-legend" id="ladder-legend">${renderLadderLegend()}</p>
+          <span class="milestone-note">Thresholds are total logged sets per muscle, all time. Apex 3 is Top 0.1%.</span>
         </div>
       </div>
 
@@ -810,12 +759,38 @@ function getTitleAnchorWord(item) {
   return words[0] ? words[0].toLowerCase() : '';
 }
 
+function itemSupportsMode(item, mode) {
+  if (!item) return false;
+  const line = mode === 'motivate' ? item.motivate : item.criticize;
+  return typeof line === 'string' && line.trim() !== '';
+}
+
+// Keep only titles that have a real line for the active mode.
+function setModePool(preferred) {
+  const filtered = allPersonalityPool.filter((item) => itemSupportsMode(item, quoteMode));
+  personalityPool = filtered.length ? filtered : allPersonalityPool;
+
+  let index = -1;
+  if (preferred) {
+    const preferredAnchor = getTitleAnchorKey(preferred);
+    index = personalityPool.findIndex(
+      (item) => item.title === preferred.title && getTitleAnchorKey(item) === preferredAnchor
+    );
+  }
+  if (index < 0 && personalityIndex >= 0 && personalityIndex < personalityPool.length) {
+    index = personalityIndex;
+  }
+  if (index < 0) index = 0;
+  personalityIndex = index;
+  resetTitleDeck();
+}
+
 function titleCanFollow(item, prev) {
   if (!item) return false;
   if (!prev) return true;
   if (item.title === prev.title) return false;
-  if (item.criticize === prev.criticize || item.motivate === prev.motivate) return false;
-  if (getActiveLine(item) === getActiveLine(prev)) return false;
+  const line = getActiveLine(item);
+  if (!line || line === getActiveLine(prev)) return false;
   return true;
 }
 
@@ -1081,32 +1056,15 @@ function toggleMoreGroup(group) {
 function setQuoteMode(next) {
   if (next !== 'criticize' && next !== 'motivate') return;
   if (next === quoteMode) return;
-  quoteMode = next;
   const current = personalityPool[personalityIndex];
-  if (current) setPersonalityView(current);
-}
-
-function setSelectedMonth(next) {
-  const value = !next || next === 'all' ? null : next;
-  if (value !== null) {
-    const monthly = (currentStats && currentStats.monthly) || [];
-    if (!monthly.some((item) => item.month === value)) return;
-  }
-  if (value === selectedMonth) return;
-  selectedMonth = value;
-  showAll.exercise = false;
-  showAll.monthly = false;
-  renderMilestoneView();
-  renderTabPanel();
-  const focusId =
-    activeTab === 'monthly'
-      ? 'monthly-month-select'
-      : activeTab === 'exercise'
-        ? 'exercise-month-select'
-        : null;
-  if (focusId) {
-    const selectEl = document.getElementById(focusId);
-    if (selectEl) selectEl.focus();
+  quoteMode = next;
+  setModePool(current);
+  const nextItem = personalityPool[personalityIndex];
+  if (nextItem) setPersonalityView(nextItem);
+  const rerollBtn = document.getElementById('reroll-btn');
+  if (rerollBtn) {
+    rerollBtn.disabled = personalityPool.length < 2;
+    rerollBtn.title = personalityPool.length < 2 ? 'No other titles for this data' : '';
   }
 }
 
@@ -1188,18 +1146,6 @@ resultEl.addEventListener('keydown', (event) => {
     return;
   }
 
-});
-
-resultEl.addEventListener('change', (event) => {
-  const muscleSelect = event.target.closest('#muscle-select');
-  if (muscleSelect) {
-    selectedMuscleKey = muscleSelect.value;
-    renderMilestoneView();
-    return;
-  }
-
-  const monthSelect = event.target.closest('[data-action="month-filter"]');
-  if (monthSelect) setSelectedMonth(monthSelect.value);
 });
 
 demoBtn.addEventListener('click', loadDemo);

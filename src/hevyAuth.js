@@ -2,7 +2,9 @@ const crypto = require('crypto');
 
 const HEVY_AUTHORIZE_URL = 'https://hevy.com/oauth/authorize';
 const HEVY_TOKEN_URL = 'https://hevy.com/api/token';
-const HEVY_WORKOUTS_URL = 'https://api.hevyapp.com/v1/workouts?page=1&pageSize=10';
+const HEVY_WORKOUTS_URL = 'https://api.hevyapp.com/v1/workouts';
+const WORKOUT_PAGE_SIZE = 10;
+const MAX_WORKOUT_PAGES = 100;
 
 const SESSION_COOKIE = 'gentro_sid';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -195,6 +197,53 @@ async function callback(req, res) {
   }
 }
 
+// Fetch every page so all-time totals use the full workout history.
+async function fetchAllWorkouts(accessToken) {
+  const workouts = [];
+  const seen = new Set();
+  let page = 1;
+  let pageCount = null;
+
+  while (page <= MAX_WORKOUT_PAGES) {
+    const url = `${HEVY_WORKOUTS_URL}?page=${page}&pageSize=${WORKOUT_PAGE_SIZE}`;
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+
+    if (response.status === 401) return { unauthorized: true };
+    if (!response.ok) return { failed: true };
+
+    const data = await response.json();
+    const batch = Array.isArray(data && data.workouts) ? data.workouts : [];
+    if (typeof data?.page_count === 'number' && Number.isFinite(data.page_count)) {
+      pageCount = data.page_count;
+    } else if (typeof data?.pageCount === 'number' && Number.isFinite(data.pageCount)) {
+      pageCount = data.pageCount;
+    }
+
+    for (const workout of batch) {
+      const id = workout && (workout.id ?? workout.workout_id);
+      if (id !== undefined && id !== null && id !== '') {
+        const key = String(id);
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      workouts.push(workout);
+    }
+
+    if (!batch.length) break;
+    if (pageCount !== null && page >= pageCount) break;
+    if (pageCount === null && batch.length < WORKOUT_PAGE_SIZE) break;
+    page += 1;
+  }
+
+  return { workouts };
+}
+
 // GET /api/stats
 async function stats(req, res) {
   const session = getSession(req);
@@ -215,15 +264,9 @@ async function stats(req, res) {
   }
 
   try {
-    const response = await fetch(HEVY_WORKOUTS_URL, {
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+    const fetched = await fetchAllWorkouts(session.accessToken);
 
-    if (response.status === 401) {
+    if (fetched.unauthorized) {
       session.accessToken = null;
       return res.status(401).json({
         error: 'expired',
@@ -231,18 +274,15 @@ async function stats(req, res) {
       });
     }
 
-    if (!response.ok) {
+    if (fetched.failed) {
       return res.status(502).json({
         error: 'hevy_unavailable',
         message: 'Hevy did not return your workouts. Please try again.',
       });
     }
 
-    const data = await response.json();
-    const workouts = Array.isArray(data && data.workouts) ? data.workouts : [];
-
     const { calculateGymStats } = require('./calculator');
-    const result = calculateGymStats(workouts);
+    const result = calculateGymStats(fetched.workouts);
 
     return res.json({ demo: false, stats: result });
   } catch (err) {
